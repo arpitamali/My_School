@@ -6,6 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:background="#F8F6FF">
 
     <LinearLayout
@@ -14,11 +16,6 @@
         android:orientation="vertical"
         android:padding="14dp"
         android:paddingBottom="25dp">
-
-
-        <!-- ================================================= -->
-        <!-- TITLE -->
-        <!-- ================================================= -->
 
         <TextView
             android:id="@+id/tvStudentsTitle"
@@ -30,7 +27,6 @@
             android:textStyle="bold"
             android:layout_marginTop="12dp"/>
 
-
         <TextView
             android:id="@+id/tvStudentsSubtitle"
             android:layout_width="match_parent"
@@ -40,10 +36,7 @@
             android:textSize="13sp"
             android:layout_marginTop="4dp"/>
 
-
-        <!-- ================================================= -->
         <!-- TOTAL STUDENTS -->
-        <!-- ================================================= -->
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardTotalStudents"
@@ -80,17 +73,13 @@
                     android:layout_marginTop="2dp"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-
-        <!-- ================================================= -->
         <!-- ROW 1 -->
-        <!-- ================================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="108dp"
+            android:layout_height="114dp"
             android:orientation="horizontal"
             android:layout_marginTop="14dp">
 
@@ -112,7 +101,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -128,12 +118,11 @@
                         android:text="Add Student"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
-
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnSeeStudents"
@@ -153,7 +142,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -167,22 +157,19 @@
                         android:text="See Students"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
-
-        <!-- ================================================= -->
         <!-- ROW 2 -->
-        <!-- ================================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="108dp"
+            android:layout_height="114dp"
             android:orientation="horizontal"
             android:layout_marginTop="10dp">
 
@@ -204,7 +191,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -218,12 +206,11 @@
                         android:text="Attendance"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
-
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnFees"
@@ -243,7 +230,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -257,22 +245,19 @@
                         android:text="Student Fees"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
-
-        <!-- ================================================= -->
         <!-- ROW 3 -->
-        <!-- ================================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="108dp"
+            android:layout_height="114dp"
             android:orientation="horizontal"
             android:layout_marginTop="10dp">
 
@@ -294,7 +279,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -308,12 +294,11 @@
                         android:text="Student ID Card"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
-
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnBonafide"
@@ -333,7 +318,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -351,19 +337,15 @@
                         android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
-
-        <!-- ================================================= -->
         <!-- ROW 4 -->
-        <!-- ================================================= -->
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="108dp"
+            android:layout_height="114dp"
             android:orientation="horizontal"
             android:layout_marginTop="10dp">
 
@@ -385,7 +367,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -399,12 +382,11 @@
                         android:text="Report Card"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
-
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnTransfer"
@@ -424,7 +406,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:padding="8dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -438,10 +421,10 @@
                         android:text="Transfer Student"
                         android:textColor="#333333"
                         android:textSize="13sp"
-                        android:textStyle="bold"/>
+                        android:textStyle="bold"
+                        android:gravity="center"/>
 
                 </LinearLayout>
-
             </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>

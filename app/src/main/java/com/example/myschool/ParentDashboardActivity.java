@@ -488,7 +488,7 @@ public class ParentDashboardActivity extends AppCompatActivity {
                     new AlertDialog.Builder(ParentDashboardActivity.this)
                             .setTitle("Homework & Exam Notifications")
                             .setMessage(items.isEmpty() ? "No homework or exam notifications available."
-                                    : android.text.TextUtils.join("\\n\\n", items))
+                                    : android.text.TextUtils.join("\n\n", items))
                             .setPositiveButton("OK", null)
                             .show();
                 }).addOnFailureListener(e -> Toast.makeText(this, "Unable to load exam notifications.", Toast.LENGTH_SHORT).show());
@@ -567,7 +567,7 @@ public class ParentDashboardActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("❓ Help & Support")
                 .setMessage(
-                        "Welcome to MySCHOOL Support.\n\n"
+                        "Welcome to My School Support.\n\n"
                                 + "For help with any of the following:\n\n"
                                 + "• Attendance or homework\n"
                                 + "• Exam marks or fees\n"
@@ -590,9 +590,9 @@ public class ParentDashboardActivity extends AppCompatActivity {
     private void showAboutDialog() {
 
         new AlertDialog.Builder(this)
-                .setTitle("ℹ About MySCHOOL")
+                .setTitle("ℹ About My School")
                 .setMessage(
-                        "MySCHOOL\n\n"
+                        "My School\n\n"
                                 + "A school management application designed "
                                 + "to help parents stay connected with their school.\n\n"
                                 + "Features include:\n"
@@ -1642,8 +1642,7 @@ public class ParentDashboardActivity extends AppCompatActivity {
             navHome.setOnClickListener(v -> {
                 closeDrawer();
 
-                // Parent Dashboard main screen वर परत जा
-                // Dashboard याच Activity मध्ये असेल तर drawer बंद होईल.
+
             });
         }
 

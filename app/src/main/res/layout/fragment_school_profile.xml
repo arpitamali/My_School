@@ -6,16 +6,17 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:background="#F8F6FF">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="14dp">
+        android:padding="12dp"
+        android:paddingBottom="28dp">
 
-        <!-- ================================================= -->
         <!-- TITLE -->
-        <!-- ================================================= -->
 
         <TextView
             android:id="@+id/tvProfileTitle"
@@ -42,14 +43,12 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"/>
 
-        <!-- ================================================= -->
         <!-- ROW 1 -->
-        <!-- ================================================= -->
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnSchoolInformation"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="20dp"
             android:layout_marginEnd="5dp"
             android:clickable="true"
@@ -67,7 +66,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -81,16 +81,16 @@
                     android:text="School Information"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnUpdateSchool"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="20dp"
             android:layout_marginStart="5dp"
             android:clickable="true"
@@ -108,7 +108,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -122,20 +123,18 @@
                     android:text="Update School"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ================================================= -->
         <!-- ROW 2 -->
-        <!-- ================================================= -->
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnFacilities"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="5dp"
             android:clickable="true"
@@ -153,7 +152,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -167,16 +167,16 @@
                     android:text="School Facilities"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnAchievements"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="12dp"
             android:layout_marginStart="5dp"
             android:clickable="true"
@@ -194,7 +194,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -208,20 +209,18 @@
                     android:text="Achievements"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- ================================================= -->
         <!-- ROW 3 -->
-        <!-- ================================================= -->
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnEnquiry"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="12dp"
             android:layout_marginEnd="5dp"
             android:clickable="true"
@@ -239,7 +238,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -253,16 +253,16 @@
                     android:text="Enquiry"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnAdminAccount"
             android:layout_width="0dp"
-            android:layout_height="105dp"
+            android:layout_height="112dp"
             android:layout_marginTop="12dp"
             android:layout_marginStart="5dp"
             android:layout_marginBottom="20dp"
@@ -281,7 +281,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:gravity="center"
+                android:padding="8dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -295,10 +296,10 @@
                     android:text="Admin Account"
                     android:textColor="#333333"
                     android:textSize="13sp"
-                    android:textStyle="bold"/>
+                    android:textStyle="bold"
+                    android:gravity="center"/>
 
             </LinearLayout>
-
         </com.google.android.material.card.MaterialCardView>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

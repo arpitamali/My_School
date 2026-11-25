@@ -1,32 +1,24 @@
 package com.example.myschool;
-
 import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.google.android.material.card.MaterialCardView;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 public class AttendanceAdapter
         extends RecyclerView.Adapter<AttendanceAdapter.AttendanceViewHolder> {
-
     // =========================================================
     // DATA
     // =========================================================
-
     private final List<StaffModel> staffList =
             new ArrayList<>();
-
     /*
      * staffId -> attendance status
      *
@@ -39,36 +31,26 @@ public class AttendanceAdapter
      */
     private final Map<String, String> attendanceMap =
             new HashMap<>();
-
-
     // =========================================================
     // CONSTRUCTOR
     // =========================================================
-
     public AttendanceAdapter(
             List<StaffModel> staffList
     ) {
-
         if (staffList != null) {
             this.staffList.addAll(staffList);
         }
     }
-
-
     // =========================================================
     // UPDATE LIST
     // =========================================================
-
     public void updateList(
             List<StaffModel> newList
     ) {
-
         staffList.clear();
-
         if (newList != null) {
             staffList.addAll(newList);
         }
-
         notifyDataSetChanged();
     }
 

@@ -61,44 +61,70 @@
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:scrollbars="none">
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMyClassAttendance"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Attendance"
-                    android:textAllCaps="false"
-                    android:layout_marginEnd="6dp" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="20dp"
+                    android:layout_marginStart="5dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:contentDescription="Attendance"
+                    android:text=""
+                    app:icon="@drawable/ic_check"
+                    app:iconTint="#FFFFFF"
+                    app:iconGravity="textStart"
+                    app:iconPadding="0dp"
+                    app:cornerRadius="12dp"/>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMyClassHomework"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Homework"
-                    android:textAllCaps="false"
-                    android:layout_marginEnd="6dp" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="20dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text="📚"
+                    android:textSize="20sp"
+                    android:contentDescription="Homework"
+                    app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMyClassAnnouncements"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Announcements"
-                    android:textAllCaps="false"
-                    android:layout_marginEnd="6dp" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="20dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text="📢"
+                    android:textSize="20sp"
+                    android:contentDescription="Announcements"
+                    app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnMyClassRefresh"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Refresh"
-                    android:textAllCaps="false" />
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="0dp"
+                    android:text="🔄"
+                    android:textSize="20sp"
+                    android:contentDescription="Refresh"
+                    app:cornerRadius="12dp" />
+
             </LinearLayout>
         </HorizontalScrollView>
     </LinearLayout>

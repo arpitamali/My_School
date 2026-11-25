@@ -12,55 +12,35 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
-
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-
-
 public class LoginActivity extends AppCompatActivity {
-
     // =========================================================
     // VIEWS
     // =========================================================
-
     private TextView tabAdmin;
     private TextView tabTeacher;
     private TextView tabParentStudent;
-
     private EditText etUsername;
     private EditText etPassword;
-
     private ImageView ivTogglePassword;
-
     private Button btnLogin;
-
     private TextView tvTrial;
     private TextView tvRegisterSchool;
     private TextView tvContactUs;
-
-
     // =========================================================
     // LOGIN STATE
     // =========================================================
-
     private String selectedRole = "Admin";
-
     private boolean isPasswordVisible = false;
-
-
     // =========================================================
     // FIREBASE
     // =========================================================
-
     private FirebaseAuth mAuth;
-
     private FirebaseFirestore db;
-
-
     // =========================================================
     // SHARED PREFERENCES
     // =========================================================
@@ -289,70 +269,44 @@ public class LoginActivity extends AppCompatActivity {
     // =========================================================
     // RESET TABS
     // =========================================================
-
     private void resetTabs() {
-
         tabAdmin.setBackground(null);
-
         tabTeacher.setBackground(null);
-
         tabParentStudent.setBackground(null);
-
-
         int grey =
                 getResources()
                         .getColor(
                                 android.R.color.darker_gray
                         );
-
-
         tabAdmin.setTextColor(grey);
-
         tabTeacher.setTextColor(grey);
-
         tabParentStudent.setTextColor(grey);
     }
-
-
     // =========================================================
     // PASSWORD TOGGLE
     // =========================================================
-
     private void setupPasswordToggle() {
-
         ivTogglePassword.setOnClickListener(
                 v -> {
-
                     isPasswordVisible =
                             !isPasswordVisible;
-
-
                     if (isPasswordVisible) {
-
                         etPassword.setInputType(
                                 InputType.TYPE_CLASS_TEXT |
                                         InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
                         );
-
-
                         ivTogglePassword.setImageResource(
                                 R.drawable.ic_eye
                         );
-
                     } else {
-
                         etPassword.setInputType(
                                 InputType.TYPE_CLASS_TEXT |
                                         InputType.TYPE_TEXT_VARIATION_PASSWORD
                         );
-
-
                         ivTogglePassword.setImageResource(
                                 R.drawable.ic_eye_off
                         );
                     }
-
-
                     etPassword.setSelection(
                             etPassword
                                     .getText()
@@ -361,19 +315,15 @@ public class LoginActivity extends AppCompatActivity {
                 }
         );
     }
-
-
     // =========================================================
     // CLICK LISTENERS
     // =========================================================
-
     private void setupClickListeners() {
 
         // LOGIN
         btnLogin.setOnClickListener(
                 v -> attemptLogin()
         );
-
 // APP DEMO
         tvTrial.setOnClickListener(v -> {
             Intent intent = new Intent(
@@ -1056,205 +1006,145 @@ public class LoginActivity extends AppCompatActivity {
     // =========================================================
     // LOGIN SUCCESS
     // =========================================================
-
     private void loginSuccess(
             String role,
             String id
     ) {
-
         // -----------------------------------------------------
         // SAVE LOGIN
         // -----------------------------------------------------
-
         SharedPreferences.Editor editor =
                 preferences.edit();
-
-
         editor.putBoolean(
                 KEY_IS_LOGGED_IN,
                 true
         );
-
-
         editor.putString(
                 KEY_ROLE,
                 role
         );
-
-
         // -----------------------------------------------------
         // STUDENT ID
         // -----------------------------------------------------
-
         if (role.equals(
                 "Parent/Student"
         )) {
-
             editor.putString(
                     KEY_STUDENT_ID,
                     id
             );
-
             editor.remove(
                     KEY_STAFF_ID
             );
-
         }
-
         // -----------------------------------------------------
         // STAFF ID
         // -----------------------------------------------------
-
         else if (role.equals(
                 "Teacher"
         )) {
-
             editor.putString(
                     KEY_STAFF_ID,
                     id
             );
-
             editor.remove(
                     KEY_STUDENT_ID
             );
-
         }
-
         // -----------------------------------------------------
         // ADMIN
         // -----------------------------------------------------
-
         else {
-
             editor.remove(
                     KEY_STUDENT_ID
             );
-
             editor.remove(
                     KEY_STAFF_ID
             );
         }
-
-
         editor.apply();
-
-
         // =====================================================
         // OPEN DASHBOARD
         // =====================================================
-
         Intent intent;
-
-
         if (role.equals("Admin")) {
-
             intent =
                     new Intent(
                             this,
                             AdminDashboardActivity.class
                     );
-
         } else if (
                 role.equals("Teacher")
         ) {
-
             intent =
                     new Intent(
                             this,
                             TeacherDashboardActivity.class
                     );
-
             intent.putExtra(
                     "staffId",
                     id
             );
-
         } else {
-
             intent =
                     new Intent(
                             this,
                             ParentDashboardActivity.class
                     );
-
             intent.putExtra(
                     "studentId",
                     id
             );
         }
-
-
         intent.putExtra(
                 "role",
                 role
         );
-
-
         // -----------------------------------------------------
         // CLEAR LOGIN SCREEN
         // -----------------------------------------------------
-
         intent.setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK |
                         Intent.FLAG_ACTIVITY_CLEAR_TASK
         );
-
-
         startActivity(intent);
-
         finish();
     }
-
-
     // =========================================================
     // OPEN SAVED DASHBOARD
     // =========================================================
-
     private void openSavedDashboard() {
-
         String savedRole =
                 preferences.getString(
                         KEY_ROLE,
                         ""
                 );
-
-
         Intent intent;
-
-
         // =====================================================
         // ADMIN
         // =====================================================
-
         if (savedRole.equals(
                 "Admin"
         )) {
-
             intent =
                     new Intent(
                             this,
                             AdminDashboardActivity.class
                     );
         }
-
-
         // =====================================================
         // TEACHER
         // =====================================================
-
         else if (
                 savedRole.equals(
                         "Teacher"
                 )
         ) {
-
             String staffId =
                     preferences.getString(
                             KEY_STAFF_ID,
                             ""
                     );
-
-
             if (staffId.isEmpty()) {
 
                 preferences.edit()
@@ -1263,67 +1153,49 @@ public class LoginActivity extends AppCompatActivity {
 
                 return;
             }
-
-
             intent =
                     new Intent(
                             this,
                             TeacherDashboardActivity.class
                     );
-
-
             intent.putExtra(
                     "staffId",
                     staffId
             );
         }
-
-
         // =====================================================
         // PARENT / STUDENT
         // =====================================================
-
         else if (
                 savedRole.equals(
                         "Parent/Student"
                 )
         ) {
-
             String studentId =
                     preferences.getString(
                             KEY_STUDENT_ID,
                             ""
                     );
-
-
             if (studentId.isEmpty()) {
-
                 preferences.edit()
                         .clear()
                         .apply();
 
                 return;
             }
-
-
             intent =
                     new Intent(
                             this,
                             ParentDashboardActivity.class
                     );
-
-
             intent.putExtra(
                     "studentId",
                     studentId
             );
         }
-
-
         // =====================================================
         // UNKNOWN ROLE
         // =====================================================
-
         else {
 
             preferences.edit()
@@ -1332,18 +1204,13 @@ public class LoginActivity extends AppCompatActivity {
 
             return;
         }
-
-
         // =====================================================
         // ROLE EXTRA
         // =====================================================
-
         intent.putExtra(
                 "role",
                 savedRole
         );
-
-
         intent.setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK |
                         Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -1354,12 +1221,9 @@ public class LoginActivity extends AppCompatActivity {
 
         finish();
     }
-
-
     // =========================================================
     // RESET LOGIN BUTTON
     // =========================================================
-
     private void resetLoginButton() {
 
         if (btnLogin != null) {
@@ -1371,24 +1235,16 @@ public class LoginActivity extends AppCompatActivity {
             );
         }
     }
-
-
     // =========================================================
     // LOGIN ERROR
     // =========================================================
-
     private void showLoginError(
             com.google.android.gms.tasks.Task<?> task,
             String defaultMessage
     ) {
-
         resetLoginButton();
-
-
         String error =
                 defaultMessage;
-
-
         if (task.getException() != null &&
                 task.getException().getMessage() != null) {
 
@@ -1396,7 +1252,6 @@ public class LoginActivity extends AppCompatActivity {
                     task.getException()
                             .getMessage();
         }
-
 
         Toast.makeText(
                 this,

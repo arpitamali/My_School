@@ -5,6 +5,7 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.HorizontalScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -18,6 +19,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.util.TreeSet;
 
 public class ParentStudentFeatureActivity extends AppCompatActivity {
 
@@ -44,25 +48,44 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
         loadStudent();
     }
 
+
     private void buildScreen() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(247, 247, 243));
+        root.setBackgroundColor(0xFFF5F2FF);
 
-        TextView back = text("‹  Back", 16, 0xFF5A4A35, true);
-        back.setPadding(dp(18), dp(14), dp(18), dp(14));
-        back.setBackgroundColor(Color.WHITE);
+        // Header
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setBackgroundColor(Color.WHITE);
+        header.setElevation(dp(3));
+
+        LinearLayout.LayoutParams headerParams =
+                new LinearLayout.LayoutParams(-1, dp(64));
+        headerParams.topMargin = dp(24);
+        headerParams.leftMargin = dp(14);
+        headerParams.rightMargin = dp(14);
+
+        // Back Button
+        android.widget.ImageButton back =
+                new android.widget.ImageButton(this);
+
+        back.setImageResource(android.R.drawable.ic_menu_revert);
+        back.setContentDescription("Back");
+        back.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        back.setColorFilter(0xFF5B3E96);
+        back.setBackgroundColor(Color.TRANSPARENT);
+        back.setPadding(dp(8), dp(8), dp(8), dp(8));
         back.setOnClickListener(v -> finish());
 
-        // Back button top margin = 20dp
         LinearLayout.LayoutParams backParams =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                );
-        backParams.topMargin = dp(20);
-        root.addView(back, backParams);
+                new LinearLayout.LayoutParams(dp(52), dp(52));
+        backParams.leftMargin = dp(8);
 
+        header.addView(back, backParams);
+
+        // Screen Heading
         String title;
 
         switch (feature) {
@@ -87,14 +110,23 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
                 break;
         }
 
-        TextView heading = text(title, 22, 0xFF222222, true);
-        heading.setPadding(dp(16), dp(18), dp(16), dp(5));
-        root.addView(heading);
+        TextView heading = text(title, 20, 0xFF5B3E96, true);
 
+        heading.setPadding(dp(14), 0, dp(12), 0);
+
+        LinearLayout.LayoutParams headingParams =
+                new LinearLayout.LayoutParams(0, -2, 1);
+
+        header.addView(heading, headingParams);
+
+        root.addView(header, headerParams);
+
+        // Student Details
         subtitle = text("Loading student details…", 13, 0xFF777777, false);
-        subtitle.setPadding(dp(16), 0, dp(16), dp(14));
+        subtitle.setPadding(dp(16), dp(12), dp(16), dp(14));
         root.addView(subtitle);
 
+        // Content List
         ScrollView scroll = new ScrollView(this);
 
         list = new LinearLayout(this);
@@ -110,6 +142,7 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
 
         setContentView(root);
     }
+
 
     private void loadStudent() {
         if (studentId.isEmpty()) {
@@ -485,7 +518,7 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
     }
 
     // =========================================================
-    // TIMETABLE - UPDATED
+    // TIMETABLE - CANVAS GRID (DAYS AS ROWS, PERIODS AS COLUMNS)
     // =========================================================
 
     private void loadTimetable() {
@@ -505,124 +538,124 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
                             }
 
                             list.removeAllViews();
-
                             List<DocumentSnapshot> docs = new ArrayList<>();
 
                             if (snap != null) {
                                 for (DocumentSnapshot d : snap.getDocuments()) {
+                                    String timetableClass = first(d, "className", "class");
+                                    if (!sameClass(timetableClass, className)) continue;
 
-                                    String timetableClass =
-                                            first(d, "className", "class");
-
-                                    // Match class formats such as Class 5, 5, 5th.
-                                    if (!sameClass(timetableClass, className)) {
-                                        continue;
-                                    }
-
-                                    String timetableDivision =
-                                            first(d, "division", "section");
-
+                                    String timetableDivision = first(d, "division", "section");
                                     if (!timetableDivision.isEmpty()
-                                            && !sameDivision(
-                                            timetableDivision, division)) {
-                                        continue;
-                                    }
+                                            && !sameDivision(timetableDivision, division)) continue;
 
                                     docs.add(d);
                                 }
                             }
 
-                            // Monday to Saturday order.
-                            Collections.sort(docs, (a, b) -> {
-                                int dayComparison = Integer.compare(
-                                        dayOrder(first(a, "day", "dayName", "weekday")),
-                                        dayOrder(first(b, "day", "dayName", "weekday"))
-                                );
+                            if (docs.isEmpty()) {
+                                message("No timetable found for this class/division.");
+                                return;
+                            }
 
-                                if (dayComparison != 0) {
-                                    return dayComparison;
+                            final List<String> days = new ArrayList<>();
+                            final String[] weekOrder = {
+                                    "Monday", "Tuesday", "Wednesday",
+                                    "Thursday", "Friday", "Saturday"
+                            };
+                            for (String dayName : weekOrder) {
+                                for (DocumentSnapshot d : docs) {
+                                    String dayValue = first(d, "day", "dayName", "weekday");
+                                    if (dayValue.equalsIgnoreCase(dayName)) {
+                                        if (!days.contains(dayName)) days.add(dayName);
+                                        break;
+                                    }
                                 }
+                            }
 
-                                int periodComparison = Integer.compare(
-                                        (int) number(a.get("periodNumber")),
-                                        (int) number(b.get("periodNumber"))
-                                );
-
-                                if (periodComparison != 0) {
-                                    return periodComparison;
+                            TreeSet<Integer> periodSet = new TreeSet<>();
+                            for (DocumentSnapshot d : docs) {
+                                int periodNo = (int) number(d.get("periodNumber"));
+                                if (periodNo <= 0) {
+                                    try {
+                                        periodNo = Integer.parseInt(first(d, "period"));
+                                    } catch (Exception ignored) { }
                                 }
+                                if (periodNo > 0) periodSet.add(periodNo);
+                            }
 
-                                return s(a, "startTime")
-                                        .compareToIgnoreCase(s(b, "startTime"));
-                            });
+                            if (days.isEmpty() || periodSet.isEmpty()) {
+                                message("Timetable day or period information is missing.");
+                                return;
+                            }
 
-                            String lastDay = "";
-                            int count = 0;
+                            List<Integer> periods = new ArrayList<>(periodSet);
+                            Map<String, Map<Integer, TimetableCanvasView.Cell>> grid =
+                                    new LinkedHashMap<>();
+                            for (String dayName : days) {
+                                grid.put(dayName, new LinkedHashMap<>());
+                            }
 
                             for (DocumentSnapshot d : docs) {
-                                String day =
-                                        first(d, "day", "dayName", "weekday");
-
-                                if (!day.equalsIgnoreCase(lastDay)) {
-                                    TextView dayHeader = text(
-                                            day.isEmpty() ? "Day" : day,
-                                            16,
-                                            0xFF5A4A35,
-                                            true
-                                    );
-
-                                    dayHeader.setPadding(
-                                            dp(8), dp(14), dp(8), dp(5)
-                                    );
-
-                                    list.addView(dayHeader);
-                                    lastDay = day;
+                                String dayValue = first(d, "day", "dayName", "weekday");
+                                String matchedDay = null;
+                                for (String dayName : days) {
+                                    if (dayName.equalsIgnoreCase(dayValue)) {
+                                        matchedDay = dayName;
+                                        break;
+                                    }
                                 }
+                                if (matchedDay == null) continue;
 
-                                String period =
-                                        first(d, "periodNumber", "period");
+                                int periodNo = (int) number(d.get("periodNumber"));
+                                if (periodNo <= 0) {
+                                    try {
+                                        periodNo = Integer.parseInt(first(d, "period"));
+                                    } catch (Exception ignored) { }
+                                }
+                                if (periodNo <= 0) continue;
 
-                                String subject = s(d, "subject");
-
+                                String subject = first(d, "subject", "subjectName");
+                                String teacher = first(d, "teacherName", "teacher");
                                 String startTime = s(d, "startTime");
                                 String endTime = s(d, "endTime");
-
                                 String time = startTime;
-
                                 if (!endTime.isEmpty()) {
-                                    time += (time.isEmpty() ? "" : " - ")
-                                            + endTime;
+                                    time += (time.isEmpty() ? "" : " - ") + endTime;
                                 }
+                                String normalizedSubject = subject.toLowerCase(Locale.ROOT);
+                                boolean isBreak = normalizedSubject.contains("break")
+                                        || normalizedSubject.contains("recess");
 
-                                String teacher = s(d, "teacherName");
-
-                                String body =
-                                        "Time: "
-                                                + (time.isEmpty()
-                                                ? "Not specified"
-                                                : time)
-                                                + (teacher.isEmpty()
-                                                ? ""
-                                                : "\nTeacher: " + teacher);
-
-                                addCard(
-                                        (period.isEmpty()
-                                                ? ""
-                                                : "Period " + period + " • ")
-                                                + (subject.isEmpty()
-                                                ? "Subject not set"
-                                                : subject),
-                                        body
-                                );
-
-                                count++;
+                                grid.get(matchedDay).put(periodNo,
+                                        new TimetableCanvasView.Cell(
+                                                subject.isEmpty() ? "Not set" : subject,
+                                                teacher,
+                                                time,
+                                                isBreak
+                                        ));
                             }
 
-                            if (count == 0) {
-                                message(
-                                        "No timetable found for this class/division."
-                                );
-                            }
+                            TextView gridHint = text(
+                                    "Weekly timetable • Swipe horizontally to view all periods",
+                                    13, 0xFF6C3BD1, true
+                            );
+                            gridHint.setPadding(dp(4), dp(8), dp(4), dp(10));
+                            list.addView(gridHint);
+
+                            HorizontalScrollView horizontalScroll = new HorizontalScrollView(this);
+                            horizontalScroll.setFillViewport(false);
+                            horizontalScroll.setHorizontalScrollBarEnabled(true);
+
+                            TimetableCanvasView canvasView = new TimetableCanvasView(this);
+                            canvasView.setTimetable(days, periods, grid);
+                            horizontalScroll.addView(canvasView,
+                                    new HorizontalScrollView.LayoutParams(-2, -2));
+
+                            LinearLayout.LayoutParams gridParams =
+                                    new LinearLayout.LayoutParams(-1, -2);
+                            gridParams.setMargins(0, 0, 0, dp(16));
+                            list.addView(horizontalScroll, gridParams);
                         });
 
         listeners.add(registration);
@@ -640,7 +673,12 @@ public class ParentStudentFeatureActivity extends AppCompatActivity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(15), dp(13), dp(15), dp(13));
-        card.setBackgroundColor(Color.WHITE);
+        android.graphics.drawable.GradientDrawable cardBg = new android.graphics.drawable.GradientDrawable();
+        cardBg.setColor(Color.WHITE);
+        cardBg.setCornerRadius(dp(16));
+        cardBg.setStroke(dp(1), 0xFFE4D7FF);
+        card.setBackground(cardBg);
+        card.setElevation(dp(1));
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(-1, -2);

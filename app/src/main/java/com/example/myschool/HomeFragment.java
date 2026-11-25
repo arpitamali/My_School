@@ -20,7 +20,7 @@ import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.graphics.Typeface;
 import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -95,6 +95,12 @@ public class HomeFragment extends Fragment {
     private int todayStaffPresent = 0;
     private int todayGirlsPresent = 0;
     private int todayBoysPresent = 0;
+
+    // Birthday dot + live activities + gender lookup
+    private View viewBirthdayDot;
+    private ListenerRegistration activitiesListener;
+    private final Map<String, String> studentGenderMap = new HashMap<>();
+    private List<DocumentSnapshot> lastStudentAttendanceDocs = new ArrayList<>();
 
 
     // =========================================================
@@ -198,7 +204,7 @@ public class HomeFragment extends Fragment {
                 mAuth.getCurrentUser() != null) {
 
             loadSchoolData();
-            loadRecentActivities();
+            loadRecentActivities();   // no-op if live listener already active
             loadSpecialOccasions();
             loadMeetings();
             loadTodayBirthdayCount();
@@ -365,6 +371,11 @@ public class HomeFragment extends Fragment {
         cardBirthday =
                 view.findViewById(
                         R.id.cardBirthday
+                );
+
+        viewBirthdayDot =
+                view.findViewById(
+                        R.id.viewBirthdayDot
                 );
     }
 
@@ -575,26 +586,8 @@ public class HomeFragment extends Fragment {
                             // TEACHERS
                             // =================================================
 
-                            Long teacherCount =
-                                    documentSnapshot.getLong(
-                                            "teacherCount"
-                                    );
-
-
-                            if (teacherCount != null) {
-
-                                tvTeacherCount.setText(
-                                        String.valueOf(
-                                                teacherCount
-                                        )
-                                );
-
-                            } else {
-
-                                tvTeacherCount.setText(
-                                        "0"
-                                );
-                            }
+                            // Staff/teacher count is calculated live from the
+                            // 'staff' collection (see loadActualTeacherCount).
 
 
                             // =================================================
@@ -662,6 +655,9 @@ public class HomeFragment extends Fragment {
         }
 
 
+        loadActualTeacherCount(schoolId);
+
+
         db.collection("students")
                 .whereEqualTo(
                         "schoolId",
@@ -700,6 +696,53 @@ public class HomeFragment extends Fragment {
                             );
                         }
                 );
+    }
+
+
+    // =========================================================
+    // STAFF / TEACHER COUNT (live from staff collection)
+    // =========================================================
+
+    private void loadActualTeacherCount(String schoolId) {
+
+        db.collection("staff")
+                .whereEqualTo("schoolId", schoolId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+
+                    if (!isAdded()) {
+                        return;
+                    }
+
+                    int count = 0;
+
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+
+                        String status = getString(doc, "status");
+
+                        if ("Deleted".equalsIgnoreCase(status)
+                                || "Inactive".equalsIgnoreCase(status)
+                                || "Removed".equalsIgnoreCase(status)) {
+                            continue;
+                        }
+
+                        if (Boolean.FALSE.equals(doc.getBoolean("active"))) {
+                            continue;
+                        }
+
+                        count++;
+                    }
+
+                    tvTeacherCount.setText(String.valueOf(count));
+                })
+                .addOnFailureListener(e -> {
+
+                    if (!isAdded()) {
+                        return;
+                    }
+
+                    tvTeacherCount.setText("0");
+                });
     }
 
 
@@ -3403,6 +3446,13 @@ public class HomeFragment extends Fragment {
                     tvBirthdayCount.setText(
                             String.valueOf(count)
                     );
+
+                    // Dot shows only when someone has a birthday today
+                    if (viewBirthdayDot != null) {
+                        viewBirthdayDot.setVisibility(
+                                count > 0 ? View.VISIBLE : View.GONE
+                        );
+                    }
                 })
                 .addOnFailureListener(e -> {
 
@@ -3411,6 +3461,10 @@ public class HomeFragment extends Fragment {
                     }
 
                     tvBirthdayCount.setText("0");
+
+                    if (viewBirthdayDot != null) {
+                        viewBirthdayDot.setVisibility(View.GONE);
+                    }
                 });
     }
 
@@ -3419,192 +3473,192 @@ public class HomeFragment extends Fragment {
     // TODAY'S BIRTHDAY DIALOG
     // =========================================================
 
+
     private void showTodayBirthdaysDialog() {
 
-        if (!isAdded() ||
-                mAuth == null ||
-                mAuth.getCurrentUser() == null) {
-
+        if (!isAdded() || mAuth == null || mAuth.getCurrentUser() == null) {
             return;
         }
 
-        String schoolId =
-                mAuth.getCurrentUser()
-                        .getUid();
+        String schoolId = mAuth.getCurrentUser().getUid();
 
-        Calendar today = Calendar.getInstance();
-        int todayDay = today.get(Calendar.DAY_OF_MONTH);
-        int todayMonth = today.get(Calendar.MONTH) + 1;
+        Calendar calendar = Calendar.getInstance();
+        int todayDay = calendar.get(Calendar.DAY_OF_MONTH);
+        int todayMonth = calendar.get(Calendar.MONTH) + 1;
 
-        LinearLayout listLayout =
-                createDialogLayout();
-
-        TextView loading =
-                new TextView(requireContext());
-
-        loading.setText("Loading birthdays...");
-        loading.setTextSize(13);
-        loading.setTextColor(0xFF777777);
-        loading.setGravity(Gravity.CENTER);
-
-        listLayout.addView(
-                loading,
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        dpToPx(60)
-                )
+        LinearLayout listLayout = createDialogLayout();
+        listLayout.setOrientation(LinearLayout.VERTICAL);
+        listLayout.setPadding(
+                dpToPx(16),
+                dpToPx(12),
+                dpToPx(16),
+                dpToPx(12)
         );
+        listLayout.setBackgroundColor(0xFFF5F2FF);
 
-        AlertDialog dialog =
-                new AlertDialog.Builder(requireContext())
-                        .setTitle("🎂 Today's Birthdays")
-                        .setView(listLayout)
-                        .setNegativeButton("CLOSE", null)
-                        .create();
+        // Birthday heading - only one cake emoji
+        TextView birthdayHeader = new TextView(requireContext());
+        birthdayHeader.setText("🎂 Today's Birthdays");
+        birthdayHeader.setTextSize(20);
+        birthdayHeader.setTypeface(null, Typeface.BOLD);
+        birthdayHeader.setTextColor(0xFF35205F);
+        birthdayHeader.setGravity(Gravity.CENTER);
+        birthdayHeader.setPadding(0, dpToPx(8), 0, dpToPx(18));
 
-        dialog.show();
+        listLayout.addView(birthdayHeader);
+
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setView(listLayout)
+                .setPositiveButton("Close", null)
+                .create();
 
         db.collection("students")
                 .whereEqualTo("schoolId", schoolId)
                 .whereEqualTo("active", true)
                 .get()
-                .addOnSuccessListener(snapshot -> {
+                .addOnSuccessListener(querySnapshot -> {
 
-                    if (!isAdded()) {
-                        return;
-                    }
+                    if (!isAdded()) return;
 
-                    listLayout.removeAllViews();
+                    boolean hasBirthday = false;
 
-                    int count = 0;
-
-                    for (DocumentSnapshot student : snapshot.getDocuments()) {
+                    for (DocumentSnapshot student : querySnapshot.getDocuments()) {
 
                         String dob = getString(student, "dateOfBirth");
+
+                        if (dob == null || dob.isEmpty()) {
+                            continue;
+                        }
+
                         Calendar dobCalendar = parseDob(dob);
 
                         if (dobCalendar == null) {
                             continue;
                         }
 
-                        if (dobCalendar.get(Calendar.DAY_OF_MONTH) != todayDay ||
-                                dobCalendar.get(Calendar.MONTH) + 1 != todayMonth) {
-                            continue;
-                        }
+                        int birthDay = dobCalendar.get(Calendar.DAY_OF_MONTH);
+                        int birthMonth = dobCalendar.get(Calendar.MONTH) + 1;
 
-                        count++;
+                        if (birthDay == todayDay && birthMonth == todayMonth) {
 
-                        String firstName = getString(student, "firstName");
-                        String middleName = getString(student, "middleName");
-                        String lastName = getString(student, "lastName");
+                            hasBirthday = true;
 
-                        StringBuilder name = new StringBuilder();
+                            String firstName = getString(student, "firstName");
+                            String middleName = getString(student, "middleName");
+                            String lastName = getString(student, "lastName");
 
-                        if (!firstName.isEmpty()) name.append(firstName);
-                        if (!middleName.isEmpty()) {
-                            if (name.length() > 0) name.append(" ");
-                            name.append(middleName);
-                        }
-                        if (!lastName.isEmpty()) {
-                            if (name.length() > 0) name.append(" ");
-                            name.append(lastName);
-                        }
+                            String name = ((firstName == null ? "" : firstName) + " " +
+                                    (middleName == null ? "" : middleName) + " " +
+                                    (lastName == null ? "" : lastName))
+                                    .trim()
+                                    .replaceAll("\\s+", " ");
 
-                        if (name.length() == 0) {
-                            name.append("Student");
-                        }
+                            String className = getString(student, "className");
+                            String division = getString(student, "division");
 
-                        String className = getString(student, "className");
-                        String division = getString(student, "division");
+                            // Student birthday card
+                            LinearLayout card = new LinearLayout(requireContext());
+                            card.setOrientation(LinearLayout.VERTICAL);
+                            card.setPadding(
+                                    dpToPx(16),
+                                    dpToPx(14),
+                                    dpToPx(16),
+                                    dpToPx(14)
+                            );
+                            card.setBackgroundColor(0xFFFFFFFF);
+                            card.setElevation(dpToPx(3));
 
-                        String info = "🎂 " + name;
+                            LinearLayout.LayoutParams cardParams =
+                                    new LinearLayout.LayoutParams(
+                                            LinearLayout.LayoutParams.MATCH_PARENT,
+                                            LinearLayout.LayoutParams.WRAP_CONTENT
+                                    );
 
-                        if (!className.isEmpty()) {
-                            info += "\n   Class: " + className;
+                            cardParams.setMargins(0, 0, 0, dpToPx(12));
+                            card.setLayoutParams(cardParams);
 
-                            if (!division.isEmpty()) {
-                                info += " - " + division;
+                            // Student name - no cake emoji
+                            TextView studentName = new TextView(requireContext());
+                            studentName.setText(name.isEmpty() ? "Student" : name);
+                            studentName.setTextSize(17);
+                            studentName.setTypeface(null, Typeface.BOLD);
+                            studentName.setTextColor(0xFF35205F);
+
+                            card.addView(studentName);
+
+                            // Class and division
+                            String classInfo = "";
+
+                            if (className != null && !className.isEmpty()) {
+                                classInfo = "Class: " + className;
                             }
+
+                            if (division != null && !division.isEmpty()) {
+                                classInfo += (classInfo.isEmpty() ? "" : "  |  ")
+                                        + "Division: " + division;
+                            }
+
+                            if (!classInfo.isEmpty()) {
+                                TextView classText = new TextView(requireContext());
+                                classText.setText(classInfo);
+                                classText.setTextSize(13);
+                                classText.setTextColor(0xFF77718A);
+                                classText.setPadding(0, dpToPx(5), 0, 0);
+
+                                card.addView(classText);
+                            }
+
+                            // Birthday wish
+                            TextView wishText = new TextView(requireContext());
+                            wishText.setText("Happy Birthday! 🎉");
+                            wishText.setTextSize(14);
+                            wishText.setTypeface(null, Typeface.BOLD);
+                            wishText.setTextColor(0xFF8B62C8);
+                            wishText.setPadding(0, dpToPx(8), 0, 0);
+
+                            card.addView(wishText);
+
+                            listLayout.addView(card);
                         }
-
-                        TextView row =
-                                new TextView(requireContext());
-
-                        row.setText(info);
-                        row.setTextSize(13);
-                        row.setTextColor(0xFF333333);
-                        row.setPadding(
-                                dpToPx(10),
-                                dpToPx(10),
-                                dpToPx(10),
-                                dpToPx(10)
-                        );
-
-                        listLayout.addView(
-                                row,
-                                new LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        LinearLayout.LayoutParams.WRAP_CONTENT
-                                )
-                        );
-
-                        View divider = new View(requireContext());
-                        divider.setBackgroundColor(0xFFE5E5E5);
-
-                        listLayout.addView(
-                                divider,
-                                new LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        dpToPx(1)
-                                )
-                        );
                     }
 
-                    if (count == 0) {
+                    // No birthdays message
+                    if (!hasBirthday) {
 
-                        TextView empty =
-                                new TextView(requireContext());
+                        TextView emptyText = new TextView(requireContext());
+                        emptyText.setText("No birthdays today 😊");
+                        emptyText.setTextSize(16);
+                        emptyText.setTextColor(0xFF77718A);
+                        emptyText.setGravity(Gravity.CENTER);
+                        emptyText.setPadding(0, dpToPx(25), 0, dpToPx(25));
 
-                        empty.setText("No birthdays today");
-                        empty.setTextSize(14);
-                        empty.setTextColor(0xFF777777);
-                        empty.setGravity(Gravity.CENTER);
-
-                        listLayout.addView(
-                                empty,
-                                new LinearLayout.LayoutParams(
-                                        LinearLayout.LayoutParams.MATCH_PARENT,
-                                        dpToPx(70)
-                                )
-                        );
+                        listLayout.addView(emptyText);
                     }
+
+                    if (!dialog.isShowing()) {
+                        dialog.show();
+                    }
+
                 })
                 .addOnFailureListener(e -> {
 
-                    if (!isAdded()) {
-                        return;
+                    if (!isAdded()) return;
+
+                    TextView errorText = new TextView(requireContext());
+                    errorText.setText("Unable to load birthdays");
+                    errorText.setTextSize(15);
+                    errorText.setTextColor(0xFFD32F2F);
+                    errorText.setGravity(Gravity.CENTER);
+
+                    listLayout.addView(errorText);
+
+                    if (!dialog.isShowing()) {
+                        dialog.show();
                     }
-
-                    listLayout.removeAllViews();
-
-                    TextView error =
-                            new TextView(requireContext());
-
-                    error.setText("Unable to load birthdays");
-                    error.setTextSize(14);
-                    error.setTextColor(0xFF777777);
-                    error.setGravity(Gravity.CENTER);
-
-                    listLayout.addView(
-                            error,
-                            new LinearLayout.LayoutParams(
-                                    LinearLayout.LayoutParams.MATCH_PARENT,
-                                    dpToPx(70)
-                            )
-                    );
                 });
-    }
 
+        dialog.show();
+    }
 
     // =========================================================
     // PARSE DOB
@@ -4170,88 +4224,59 @@ public class HomeFragment extends Fragment {
             return;
         }
 
+        // Already listening - snapshot listener updates automatically
+        if (activitiesListener != null) {
+            return;
+        }
 
         String schoolId =
-                mAuth.getCurrentUser()
-                        .getUid();
+                mAuth.getCurrentUser().getUid();
 
-
-        db.collection("activities")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
-                .limit(50)
-                .get()
-                .addOnSuccessListener(
-                        querySnapshot -> {
+        activitiesListener =
+                db.collection("activities")
+                        .whereEqualTo("schoolId", schoolId)
+                        .addSnapshotListener((querySnapshot, error) -> {
 
                             if (!isAdded()) {
                                 return;
                             }
 
+                            if (error != null || querySnapshot == null) {
+                                return;
+                            }
 
                             recentActivities.clear();
-
-
                             recentActivities.addAll(
                                     querySnapshot.getDocuments()
                             );
 
-
+                            // Newest first. Pending server timestamp
+                            // (null) = just created = newest.
                             Collections.sort(
                                     recentActivities,
                                     (a, b) -> {
 
-                                        Timestamp ta =
-                                                a.getTimestamp(
-                                                        "createdAt"
-                                                );
+                                        Timestamp ta = a.getTimestamp("createdAt");
+                                        Timestamp tb = b.getTimestamp("createdAt");
 
-
-                                        Timestamp tb =
-                                                b.getTimestamp(
-                                                        "createdAt"
-                                                );
-
-
-                                        if (ta == null &&
-                                                tb == null) {
+                                        if (ta == null && tb == null) {
                                             return 0;
                                         }
 
-
                                         if (ta == null) {
-                                            return 1;
-                                        }
-
-
-                                        if (tb == null) {
                                             return -1;
                                         }
 
+                                        if (tb == null) {
+                                            return 1;
+                                        }
 
-                                        return tb.compareTo(
-                                                ta
-                                        );
+                                        return tb.compareTo(ta);
                                     }
                             );
 
-
                             displayRecentActivities();
-                        }
-                )
-                .addOnFailureListener(
-                        e -> {
-
-                            if (!isAdded()) {
-                                return;
-                            }
-
-
-                            clearRecentActivities();
-                        }
-                );
+                        });
     }
 
 
@@ -4671,6 +4696,11 @@ public class HomeFragment extends Fragment {
     @Override
     public void onDestroyView() {
 
+        if (activitiesListener != null) {
+            activitiesListener.remove();
+            activitiesListener = null;
+        }
+
         if (todayStudentAttendanceListener != null) {
             todayStudentAttendanceListener.remove();
             todayStudentAttendanceListener = null;
@@ -4725,38 +4755,14 @@ public class HomeFragment extends Fragment {
                                 return;
                             }
 
-                            todayStudentPresent = 0;
-                            todayGirlsPresent = 0;
-                            todayBoysPresent = 0;
+                            lastStudentAttendanceDocs =
+                                    new ArrayList<>(snapshot.getDocuments());
 
-                            for (DocumentSnapshot doc : snapshot.getDocuments()) {
-
-                                String status = doc.getString("status");
-
-                                if (!"Present".equalsIgnoreCase(status)) {
-                                    continue;
-                                }
-
-                                todayStudentPresent++;
-
-                                String gender = doc.getString("gender");
-
-                                if ("Female".equalsIgnoreCase(gender)
-                                        || "Girl".equalsIgnoreCase(gender)
-                                        || "F".equalsIgnoreCase(gender)) {
-
-                                    todayGirlsPresent++;
-
-                                } else if ("Male".equalsIgnoreCase(gender)
-                                        || "Boy".equalsIgnoreCase(gender)
-                                        || "M".equalsIgnoreCase(gender)) {
-
-                                    todayBoysPresent++;
-                                }
-                            }
-
-                            updateTodayPresentCard();
+                            recomputeStudentPresent();
                         });
+
+        // Attendance docs don't store gender, so read it from students
+        loadStudentGenderMap(schoolId);
 
 
         // =========================
@@ -4792,6 +4798,84 @@ public class HomeFragment extends Fragment {
 
                             updateTodayPresentCard();
                         });
+    }
+
+
+    private void loadStudentGenderMap(String schoolId) {
+
+        db.collection("students")
+                .whereEqualTo("schoolId", schoolId)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+
+                    studentGenderMap.clear();
+
+                    for (DocumentSnapshot st : snapshot.getDocuments()) {
+
+                        String gender = st.getString("gender");
+
+                        if (gender == null) {
+                            continue;
+                        }
+
+                        studentGenderMap.put(st.getId(), gender);
+
+                        String sid = st.getString("studentId");
+
+                        if (sid != null && !sid.isEmpty()) {
+                            studentGenderMap.put(sid, gender);
+                        }
+                    }
+
+                    recomputeStudentPresent();
+                });
+    }
+
+
+    private void recomputeStudentPresent() {
+
+        todayStudentPresent = 0;
+        todayGirlsPresent = 0;
+        todayBoysPresent = 0;
+
+        for (DocumentSnapshot doc : lastStudentAttendanceDocs) {
+
+            String status = doc.getString("status");
+
+            if (!"Present".equalsIgnoreCase(status)) {
+                continue;
+            }
+
+            todayStudentPresent++;
+
+            String gender = doc.getString("gender");
+
+            if (gender == null || gender.trim().isEmpty()) {
+                String sid = doc.getString("studentId");
+                gender = sid == null ? null : studentGenderMap.get(sid);
+            }
+
+            if (gender == null) {
+                continue;
+            }
+
+            gender = gender.trim();
+
+            if ("Female".equalsIgnoreCase(gender)
+                    || "Girl".equalsIgnoreCase(gender)
+                    || "F".equalsIgnoreCase(gender)) {
+
+                todayGirlsPresent++;
+
+            } else if ("Male".equalsIgnoreCase(gender)
+                    || "Boy".equalsIgnoreCase(gender)
+                    || "M".equalsIgnoreCase(gender)) {
+
+                todayBoysPresent++;
+            }
+        }
+
+        updateTodayPresentCard();
     }
 
 

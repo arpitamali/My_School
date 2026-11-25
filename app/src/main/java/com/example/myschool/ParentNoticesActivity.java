@@ -44,8 +44,7 @@ public class ParentNoticesActivity extends AppCompatActivity {
 
         list = findViewById(R.id.layoutNoticesList);
 
-        TextView header = findViewById(R.id.tvNoticesHeader);
-        header.setOnClickListener(v -> finish());
+        findViewById(R.id.btnParentNoticesBack).setOnClickListener(v -> finish());
 
         if (schoolId == null || schoolId.trim().isEmpty()) {
             empty("School information not found");
@@ -157,7 +156,7 @@ public class ParentNoticesActivity extends AppCompatActivity {
         TextView text = new TextView(this);
         text.setText(content.toString());
         text.setTextSize(14);
-        text.setTextColor(Color.rgb(65, 65, 65));
+        text.setTextColor(Color.rgb(53, 32, 95));
         text.setPadding(dp(16), dp(15), dp(16), dp(15));
         text.setBackground(cardBackground());
         text.setElevation(dp(2));
@@ -192,7 +191,7 @@ public class ParentNoticesActivity extends AppCompatActivity {
         GradientDrawable background = new GradientDrawable();
         background.setColor(Color.WHITE);
         background.setCornerRadius(dp(16));
-        background.setStroke(dp(1), Color.rgb(238, 231, 218));
+        background.setStroke(dp(1), Color.rgb(228, 215, 255));
         return background;
     }
 
@@ -201,3 +200,4 @@ public class ParentNoticesActivity extends AppCompatActivity {
                 * getResources().getDisplayMetrics().density + 0.5f);
     }
 }
+

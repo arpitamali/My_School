@@ -1,27 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F7F7F3">
+    android:background="#F5F2FF">
 
     <!-- Header -->
-    <TextView
-        android:id="@+id/tvEventsHeader"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/white"
-        android:clickable="true"
-        android:focusable="true"
-        android:layout_marginTop="20dp"
-        android:paddingStart="18dp"
-        android:paddingTop="18dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="18dp"
-        android:text="‹   All Events"
-        android:textColor="#282828"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:layout_marginTop="24dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="14dp"
+        android:minHeight="64dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#FFFFFF"
+        android:elevation="3dp">
+
+        <ImageButton
+            android:id="@+id/btnParentFacilitiesBack"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginStart="8dp"
+            android:background="@android:color/transparent"
+            android:src="@android:drawable/ic_menu_revert"
+            android:contentDescription="Back"
+            android:scaleType="center"
+            android:tint="#5B3E96" />
+
+        <TextView
+            android:id="@+id/tvEventsHeader"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingStart="14dp"
+            android:paddingEnd="12dp"
+            android:text="All Events"
+            android:textColor="#5B3E96"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
 
     <!-- Events List -->
     <ScrollView
@@ -37,7 +60,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingStart="14dp"
-            android:paddingTop="14dp"
+            android:paddingTop="16dp"
             android:paddingEnd="14dp"
             android:paddingBottom="20dp" />
 

@@ -2,27 +2,29 @@
 
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F7F8FC">
+    android:background="#F7F4FF">
 
     <!-- HEADER -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
         android:gravity="center_vertical"
-        android:padding="16dp"
+        android:padding="12dp"
         android:background="#FFFFFF">
 
         <ImageButton
             android:id="@+id/btnStudentAttendanceHistoryBack"
             android:layout_width="44dp"
             android:layout_height="44dp"
-            android:layout_marginTop="8dp"
             android:background="@android:color/transparent"
             android:contentDescription="Back"
-            android:src="@android:drawable/ic_menu_revert" />
+            android:src="@android:drawable/ic_menu_revert"
+            android:tint="#6C3BD1" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -34,9 +36,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:text="Attendance History"
-                android:textColor="#25252B"
+                android:textColor="#35205F"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
@@ -70,7 +71,7 @@
         android:background="#FFFFFF"
         android:padding="15dp"
         android:text="Attendance --"
-        android:textColor="#5427D8"
+        android:textColor="#6C3BD1"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -91,3 +92,4 @@
     </ScrollView>
 
 </LinearLayout>
+

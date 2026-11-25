@@ -553,6 +553,9 @@ public class StudentAttendanceActivity extends AppCompatActivity {
         card.setCardElevation(
                 1
         );
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(0xFFE4D7FF);
+        card.setCardBackgroundColor(0xFFFFFFFF);
 
 
         LinearLayout root =
@@ -897,6 +900,11 @@ public class StudentAttendanceActivity extends AppCompatActivity {
         return value == null
                 ? ""
                 : value.trim();
+    }
+
+
+    private int dp(float value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
 
