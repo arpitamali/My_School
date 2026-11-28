@@ -2,6 +2,7 @@ package com.example.myschool;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
@@ -26,9 +27,7 @@ import com.google.firebase.firestore.WriteBatch;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -73,14 +72,9 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // CLASS / DIVISION / DAY
     // =========================================================
 
-    private final List<String> classList =
-            new ArrayList<>();
-
-    private final List<String> divisionList =
-            new ArrayList<>();
-
-    private final List<String> dayList =
-            new ArrayList<>();
+    private final List<String> classList = new ArrayList<>();
+    private final List<String> divisionList = new ArrayList<>();
+    private final List<String> dayList = new ArrayList<>();
 
     private ArrayAdapter<String> classAdapter;
     private ArrayAdapter<String> divisionAdapter;
@@ -90,8 +84,7 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // STAFF / TEACHERS
     // =========================================================
 
-    private final List<TeacherOption> teacherList =
-            new ArrayList<>();
+    private final List<TeacherOption> teacherList = new ArrayList<>();
 
     // =========================================================
     // SCHOOL TIME
@@ -105,52 +98,34 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     private String saturdayMode = "Full Day";
     private String saturdayEndTime = "";
 
-    private boolean monthEndHalfDay = false;
-    private String monthEndEndTime = "";
+    private final List<BreakSetting> breakSettings = new ArrayList<>();
 
-    private final List<BreakSetting> breakSettings =
-            new ArrayList<>();
+    // Reload school time only when coming back from the setup screen
+    private boolean reloadSettingsOnResume = false;
 
     // =========================================================
     // TIMETABLE ROWS
     // =========================================================
 
-    private final List<TimetableRow> timetableRows =
-            new ArrayList<>();
+    private final List<TimetableRow> timetableRows = new ArrayList<>();
 
-    private static final int PURPLE =
-            Color.rgb(123, 97, 255);
-
-    private static final int LIGHT_PURPLE =
-            Color.rgb(239, 235, 255);
-
-    private static final int BORDER =
-            Color.rgb(225, 225, 230);
-
-    private static final int TEXT =
-            Color.rgb(35, 35, 40);
+    private static final int PURPLE = Color.rgb(123, 97, 255);
+    private static final int LIGHT_PURPLE = Color.rgb(239, 235, 255);
 
     // =========================================================
     // ON CREATE
     // =========================================================
 
     @Override
-    protected void onCreate(
-            @Nullable Bundle savedInstanceState
-    ) {
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
 
         super.onCreate(savedInstanceState);
 
-        setContentView(
-                R.layout.activity_teacher_timetable
-        );
+        setContentView(R.layout.activity_teacher_timetable);
 
         db = FirebaseFirestore.getInstance();
 
-        staffId =
-                getIntent().getStringExtra(
-                        "staffId"
-                );
+        staffId = getIntent().getStringExtra("staffId");
 
         if (staffId == null) {
             staffId = "";
@@ -168,50 +143,18 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void initializeViews() {
 
-        btnBack =
-                findViewById(
-                        R.id.btnTimetableBack
-                );
+        btnBack = findViewById(R.id.btnTimetableBack);
+        btnSchoolTimeSetup = findViewById(R.id.btnSchoolTimeSetup);
+        btnSaveTimetable = findViewById(R.id.btnSaveTimetable);
 
-        btnSchoolTimeSetup =
-                findViewById(
-                        R.id.btnSchoolTimeSetup
-                );
+        tvScheduleInfo = findViewById(R.id.tvTimetableScheduleInfo);
+        tvNoPeriods = findViewById(R.id.tvNoPeriods);
 
-        btnSaveTimetable =
-                findViewById(
-                        R.id.btnSaveTimetable
-                );
+        spinnerClass = findViewById(R.id.spinnerFillTimetableClass);
+        spinnerDivision = findViewById(R.id.spinnerFillTimetableDivision);
+        spinnerDay = findViewById(R.id.spinnerFillTimetableDay);
 
-        tvScheduleInfo =
-                findViewById(
-                        R.id.tvTimetableScheduleInfo
-                );
-
-        tvNoPeriods =
-                findViewById(
-                        R.id.tvNoPeriods
-                );
-
-        spinnerClass =
-                findViewById(
-                        R.id.spinnerFillTimetableClass
-                );
-
-        spinnerDivision =
-                findViewById(
-                        R.id.spinnerFillTimetableDivision
-                );
-
-        spinnerDay =
-                findViewById(
-                        R.id.spinnerFillTimetableDay
-                );
-
-        timetableContainer =
-                findViewById(
-                        R.id.timetableEntryContainer
-                );
+        timetableContainer = findViewById(R.id.timetableEntryContainer);
 
         btnSaveTimetable.setEnabled(false);
     }
@@ -222,38 +165,27 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void setupSpinners() {
 
-        classAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        classList
-                );
-
+        classAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                classList
+        );
         classAdapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item
         );
+        spinnerClass.setAdapter(classAdapter);
 
-        spinnerClass.setAdapter(
-                classAdapter
+        divisionAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                divisionList
         );
-
-        divisionAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        divisionList
-                );
-
         divisionAdapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item
         );
-
-        spinnerDivision.setAdapter(
-                divisionAdapter
-        );
+        spinnerDivision.setAdapter(divisionAdapter);
 
         dayList.clear();
-
         dayList.add("Monday");
         dayList.add("Tuesday");
         dayList.add("Wednesday");
@@ -261,25 +193,19 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         dayList.add("Friday");
         dayList.add("Saturday");
 
-        dayAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        dayList
-                );
-
+        dayAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                dayList
+        );
         dayAdapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item
         );
-
-        spinnerDay.setAdapter(
-                dayAdapter
-        );
+        spinnerDay.setAdapter(dayAdapter);
 
         // CLASS
         spinnerClass.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
                     public void onItemSelected(
                             AdapterView<?> parent,
@@ -287,20 +213,13 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                             int position,
                             long id
                     ) {
-
-                        if (position >= 0 &&
-                                position < classList.size()) {
-
-                            loadDivisions(
-                                    classList.get(position)
-                            );
+                        if (position >= 0 && position < classList.size()) {
+                            loadDivisions(classList.get(position));
                         }
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent
-                    ) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                     }
                 }
         );
@@ -308,7 +227,6 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         // DIVISION
         spinnerDivision.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
                     public void onItemSelected(
                             AdapterView<?> parent,
@@ -316,14 +234,11 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                             int position,
                             long id
                     ) {
-
                         refreshTimetableRows();
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent
-                    ) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                     }
                 }
         );
@@ -331,7 +246,6 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         // DAY
         spinnerDay.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
                     public void onItemSelected(
                             AdapterView<?> parent,
@@ -339,14 +253,11 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                             int position,
                             long id
                     ) {
-
                         refreshTimetableRows();
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent
-                    ) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                     }
                 }
         );
@@ -358,31 +269,23 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void setupClicks() {
 
-        btnBack.setOnClickListener(
-                v -> finish()
-        );
+        btnBack.setOnClickListener(v -> finish());
 
-        btnSchoolTimeSetup.setOnClickListener(
-                v -> {
+        btnSchoolTimeSetup.setOnClickListener(v -> {
 
-                    Intent intent =
-                            new Intent(
-                                    TeacherTimetableActivity.this,
-                                    SchoolTimeSetupActivity.class
-                            );
+            reloadSettingsOnResume = true;
 
-                    intent.putExtra(
-                            "staffId",
-                            staffId
-                    );
+            Intent intent = new Intent(
+                    TeacherTimetableActivity.this,
+                    SchoolTimeSetupActivity.class
+            );
 
-                    startActivity(intent);
-                }
-        );
+            intent.putExtra("staffId", staffId);
 
-        btnSaveTimetable.setOnClickListener(
-                v -> saveTimetable()
-        );
+            startActivity(intent);
+        });
+
+        btnSaveTimetable.setOnClickListener(v -> saveTimetable());
     }
 
     // =========================================================
@@ -392,64 +295,41 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     private void loadTeacher() {
 
         if (staffId.isEmpty()) {
-
-            Toast.makeText(
-                    this,
-                    "Teacher ID not found",
-                    Toast.LENGTH_LONG
-            ).show();
-
+            Toast.makeText(this, "Teacher ID not found",
+                    Toast.LENGTH_LONG).show();
             return;
         }
 
         db.collection("staff")
                 .document(staffId)
                 .get()
-                .addOnSuccessListener(
-                        document -> {
+                .addOnSuccessListener(document -> {
 
-                            if (!document.exists()) {
+                    if (!document.exists()) {
+                        Toast.makeText(this, "Teacher profile not found",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
 
-                                Toast.makeText(
-                                        this,
-                                        "Teacher profile not found",
-                                        Toast.LENGTH_LONG
-                                ).show();
+                    schoolId = safe(document.getString("schoolId"));
 
-                                return;
-                            }
+                    if (schoolId.isEmpty()) {
+                        Toast.makeText(this, "School ID not found",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
 
-                            schoolId =
-                                    safe(
-                                            document.getString(
-                                                    "schoolId"
-                                            )
-                                    );
-
-                            if (schoolId.isEmpty()) {
-
-                                Toast.makeText(
-                                        this,
-                                        "School ID not found",
-                                        Toast.LENGTH_LONG
-                                ).show();
-
-                                return;
-                            }
-
-                            loadTeachers();
-                            loadClasses();
-                            loadSchoolTimeSettings();
-                        }
-                )
-                .addOnFailureListener(
-                        e -> Toast.makeText(
-                                this,
-                                "Teacher load failed: "
-                                        + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+                    // loadTeachers() calls loadSchoolTimeSettings()
+                    // when finished, so teachers are ready before
+                    // any timetable rows are built.
+                    loadTeachers();
+                    loadClasses();
+                })
+                .addOnFailureListener(e -> Toast.makeText(
+                        this,
+                        "Teacher load failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show());
     }
 
     // =========================================================
@@ -458,118 +338,66 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void loadTeachers() {
 
-        teacherList.clear();
-
         db.collection("staff")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    teacherList.clear();
 
-                                String id =
-                                        safe(
-                                                doc.getString(
-                                                        "staffId"
-                                                )
-                                        );
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                /*
-                                 * Usually staff document ID is the
-                                 * staff ID. If staffId field exists,
-                                 * use it.
-                                 */
-                                if (id.isEmpty()) {
-                                    id = doc.getId();
-                                }
+                        String id = safe(doc.getString("staffId"));
 
-                                String name =
-                                        buildTeacherName(
-                                                doc
-                                        );
-
-                                String status =
-                                        safe(
-                                                doc.getString(
-                                                        "status"
-                                                )
-                                        );
-
-                                if (status.equalsIgnoreCase(
-                                        "Deleted"
-                                )) {
-                                    continue;
-                                }
-
-                                if (name.isEmpty()) {
-                                    continue;
-                                }
-
-                                teacherList.add(
-                                        new TeacherOption(
-                                                id,
-                                                name
-                                        )
-                                );
-                            }
-
-                            Collections.sort(
-                                    teacherList,
-                                    (a, b) ->
-                                            a.name.compareToIgnoreCase(
-                                                    b.name
-                                            )
-                            );
-
-                            /*
-                             * Remove duplicate staff IDs.
-                             */
-                            removeDuplicateTeachers();
+                        // Usually the document ID is the staff ID.
+                        if (id.isEmpty()) {
+                            id = doc.getId();
                         }
-                )
-                .addOnFailureListener(
-                        e -> Toast.makeText(
-                                this,
-                                "Teacher list failed: "
-                                        + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+
+                        String name = buildTeacherName(doc);
+                        String status = safe(doc.getString("status"));
+
+                        if (status.equalsIgnoreCase("Deleted")) {
+                            continue;
+                        }
+
+                        if (name.isEmpty()) {
+                            continue;
+                        }
+
+                        teacherList.add(new TeacherOption(id, name));
+                    }
+
+                    Collections.sort(
+                            teacherList,
+                            (a, b) -> a.name.compareToIgnoreCase(b.name)
+                    );
+
+                    removeDuplicateTeachers();
+
+                    // Teachers are ready - now build the timetable.
+                    loadSchoolTimeSettings();
+                })
+                .addOnFailureListener(e -> Toast.makeText(
+                        this,
+                        "Teacher list failed: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show());
     }
 
     private void removeDuplicateTeachers() {
 
-        Set<String> used =
-                new HashSet<>();
+        Set<String> used = new HashSet<>();
+        List<TeacherOption> unique = new ArrayList<>();
 
-        List<TeacherOption> unique =
-                new ArrayList<>();
+        for (TeacherOption teacher : teacherList) {
 
-        for (
-                TeacherOption teacher :
-                teacherList
-        ) {
-
-            if (used.contains(
-                    teacher.staffId
-            )) {
+            if (used.contains(teacher.staffId)) {
                 continue;
             }
 
-            used.add(
-                    teacher.staffId
-            );
-
-            unique.add(
-                    teacher
-            );
+            used.add(teacher.staffId);
+            unique.add(teacher);
         }
 
         teacherList.clear();
@@ -583,197 +411,109 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     private void loadClasses() {
 
         db.collection("students")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            Set<String> unique =
-                                    new HashSet<>();
+                    Set<String> unique = new HashSet<>();
 
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                String status =
-                                        safe(
-                                                doc.getString(
-                                                        "status"
-                                                )
-                                        );
+                        String status = safe(doc.getString("status"));
 
-                                if (status.equalsIgnoreCase(
-                                        "Deleted"
-                                )) {
-                                    continue;
-                                }
-
-                                String className =
-                                        safe(
-                                                doc.getString(
-                                                        "className"
-                                                )
-                                        );
-
-                                if (!className.isEmpty()) {
-                                    unique.add(
-                                            className
-                                    );
-                                }
-                            }
-
-                            List<String> sorted =
-                                    new ArrayList<>(
-                                            unique
-                                    );
-
-                            Collections.sort(
-                                    sorted,
-                                    this::compareClasses
-                            );
-
-                            classList.clear();
-
-                            classList.add(
-                                    "Select Class"
-                            );
-
-                            classList.addAll(
-                                    sorted
-                            );
-
-                            classAdapter.notifyDataSetChanged();
-
-                            spinnerClass.setSelection(
-                                    0
-                            );
+                        if (status.equalsIgnoreCase("Deleted")) {
+                            continue;
                         }
-                );
+
+                        String className = safe(doc.getString("className"));
+
+                        if (!className.isEmpty()) {
+                            unique.add(className);
+                        }
+                    }
+
+                    List<String> sorted = new ArrayList<>(unique);
+
+                    Collections.sort(sorted, this::compareClasses);
+
+                    classList.clear();
+                    classList.add("Select Class");
+                    classList.addAll(sorted);
+
+                    classAdapter.notifyDataSetChanged();
+
+                    spinnerClass.setSelection(0);
+                });
     }
 
     // =========================================================
     // LOAD DIVISIONS
     // =========================================================
 
-    private void loadDivisions(
-            String className
-    ) {
+    private void loadDivisions(String className) {
 
         divisionList.clear();
-
-        divisionList.add(
-                "Select Division"
-        );
-
+        divisionList.add("Select Division");
         divisionAdapter.notifyDataSetChanged();
 
         clearTable();
 
-        if (className.isEmpty() ||
-                className.equalsIgnoreCase(
-                        "Select Class"
-                )) {
+        if (className.isEmpty()
+                || className.equalsIgnoreCase("Select Class")) {
 
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Select Class"
-            );
-
-            btnSaveTimetable.setEnabled(
-                    false
-            );
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Select Class");
+            btnSaveTimetable.setEnabled(false);
 
             return;
         }
 
         db.collection("students")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            Set<String> unique =
-                                    new HashSet<>();
+                    // Ignore if the user already picked another class
+                    if (!className.equalsIgnoreCase(
+                            getSpinnerValue(spinnerClass))) {
+                        return;
+                    }
 
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    Set<String> unique = new HashSet<>();
 
-                                String status =
-                                        safe(
-                                                doc.getString(
-                                                        "status"
-                                                )
-                                        );
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                if (status.equalsIgnoreCase(
-                                        "Deleted"
-                                )) {
-                                    continue;
-                                }
+                        String status = safe(doc.getString("status"));
 
-                                String studentClass =
-                                        safe(
-                                                doc.getString(
-                                                        "className"
-                                                )
-                                        );
-
-                                if (!studentClass.equalsIgnoreCase(
-                                        className
-                                )) {
-                                    continue;
-                                }
-
-                                String division =
-                                        safe(
-                                                doc.getString(
-                                                        "division"
-                                                )
-                                        );
-
-                                if (!division.isEmpty()) {
-                                    unique.add(
-                                            division
-                                    );
-                                }
-                            }
-
-                            List<String> sorted =
-                                    new ArrayList<>(
-                                            unique
-                                    );
-
-                            Collections.sort(
-                                    sorted,
-                                    String.CASE_INSENSITIVE_ORDER
-                            );
-
-                            divisionList.addAll(
-                                    sorted
-                            );
-
-                            divisionAdapter.notifyDataSetChanged();
-
-                            if (divisionList.size() > 1) {
-
-                                spinnerDivision.setSelection(
-                                        1
-                                );
-                            }
+                        if (status.equalsIgnoreCase("Deleted")) {
+                            continue;
                         }
-                );
+
+                        String studentClass =
+                                safe(doc.getString("className"));
+
+                        if (!studentClass.equalsIgnoreCase(className)) {
+                            continue;
+                        }
+
+                        String division = safe(doc.getString("division"));
+
+                        if (!division.isEmpty()) {
+                            unique.add(division);
+                        }
+                    }
+
+                    List<String> sorted = new ArrayList<>(unique);
+
+                    Collections.sort(sorted, String.CASE_INSENSITIVE_ORDER);
+
+                    divisionList.addAll(sorted);
+                    divisionAdapter.notifyDataSetChanged();
+
+                    if (divisionList.size() > 1) {
+                        spinnerDivision.setSelection(1);
+                    }
+                });
     }
 
     // =========================================================
@@ -785,165 +525,84 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         db.collection("schoolTimeSettings")
                 .document(schoolId)
                 .get()
-                .addOnSuccessListener(
-                        doc -> {
+                .addOnSuccessListener(doc -> {
 
-                            if (!doc.exists()) {
+                    if (!doc.exists()) {
 
-                                tvScheduleInfo.setText(
-                                        "Configure School Time first."
-                                );
+                        periodMinutes = 0;
+                        tvScheduleInfo.setText("Configure School Time first.");
+                        refreshTimetableRows();
 
-                                return;
-                            }
+                        return;
+                    }
 
-                            schoolStartTime =
-                                    safe(
-                                            doc.getString(
-                                                    "startTime"
-                                            )
-                                    );
+                    schoolStartTime = safe(doc.getString("startTime"));
+                    schoolEndTime = safe(doc.getString("endTime"));
 
-                            schoolEndTime =
-                                    safe(
-                                            doc.getString(
-                                                    "endTime"
-                                            )
-                                    );
+                    periodMinutes = getIntValue(doc.get("periodMinutes"));
 
-                            periodMinutes =
-                                    getIntValue(
-                                            doc.get(
-                                                    "periodMinutes"
-                                            )
-                                    );
+                    saturdayMode = safe(doc.getString("saturdayMode"));
 
-                            saturdayMode =
-                                    safe(
-                                            doc.getString(
-                                                    "saturdayMode"
-                                            )
-                                    );
+                    if (saturdayMode.isEmpty()) {
+                        saturdayMode = "Full Day";
+                    }
 
-                            if (saturdayMode.isEmpty()) {
-                                saturdayMode =
-                                        "Full Day";
-                            }
+                    saturdayEndTime = safe(doc.getString("saturdayEndTime"));
 
-                            saturdayEndTime =
-                                    safe(
-                                            doc.getString(
-                                                    "saturdayEndTime"
-                                            )
-                                    );
+                    loadBreaks(doc);
 
-                            monthEndHalfDay =
-                                    Boolean.TRUE.equals(
-                                            doc.getBoolean(
-                                                    "monthEndHalfDay"
-                                            )
-                                    );
+                    if (periodMinutes <= 0) {
+                        tvScheduleInfo.setText("Please configure School Time.");
+                        refreshTimetableRows();
+                        return;
+                    }
 
-                            monthEndEndTime =
-                                    safe(
-                                            doc.getString(
-                                                    "monthEndEndTime"
-                                            )
-                                    );
+                    updateScheduleInfo();
 
-                            loadBreaks(
-                                    doc
-                            );
-
-                            if (periodMinutes <= 0) {
-
-                                tvScheduleInfo.setText(
-                                        "Please configure School Time."
-                                );
-
-                                return;
-                            }
-
-                            updateScheduleInfo();
-
-                            refreshTimetableRows();
-                        }
-                )
-                .addOnFailureListener(
-                        e -> Toast.makeText(
-                                this,
-                                "School Time error: "
-                                        + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+                    refreshTimetableRows();
+                })
+                .addOnFailureListener(e -> Toast.makeText(
+                        this,
+                        "School Time error: " + e.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show());
     }
 
     // =========================================================
     // LOAD BREAKS
     // =========================================================
 
-    private void loadBreaks(
-            DocumentSnapshot doc
-    ) {
+    private void loadBreaks(DocumentSnapshot doc) {
 
         breakSettings.clear();
 
-        Object object =
-                doc.get("breaks");
+        Object object = doc.get("breaks");
 
         if (!(object instanceof List)) {
             return;
         }
 
-        List<?> list =
-                (List<?>) object;
+        List<?> list = (List<?>) object;
 
-        for (
-                Object item :
-                list
-        ) {
+        for (Object item : list) {
 
             if (!(item instanceof Map)) {
                 continue;
             }
 
-            Map<?, ?> map =
-                    (Map<?, ?>) item;
+            Map<?, ?> map = (Map<?, ?>) item;
 
-            int afterPeriod =
-                    getIntValue(
-                            map.get(
-                                    "afterPeriod"
-                            )
-                    );
+            int afterPeriod = getIntValue(map.get("afterPeriod"));
+            int minutes = getIntValue(map.get("minutes"));
 
-            int minutes =
-                    getIntValue(
-                            map.get(
-                                    "minutes"
-                            )
-                    );
-
-            if (afterPeriod > 0 &&
-                    minutes > 0) {
-
-                breakSettings.add(
-                        new BreakSetting(
-                                afterPeriod,
-                                minutes
-                        )
-                );
+            if (afterPeriod > 0 && minutes > 0) {
+                breakSettings.add(new BreakSetting(afterPeriod, minutes));
             }
         }
 
         Collections.sort(
                 breakSettings,
-                (a, b) ->
-                        Integer.compare(
-                                a.afterPeriod,
-                                b.afterPeriod
-                        )
+                (a, b) -> Integer.compare(a.afterPeriod, b.afterPeriod)
         );
     }
 
@@ -953,95 +612,40 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void updateScheduleInfo() {
 
-        StringBuilder builder =
-                new StringBuilder();
+        StringBuilder builder = new StringBuilder();
 
-        builder.append(
-                "School Time: "
-        );
+        builder.append("School Time: ");
+        builder.append(formatDisplayTime(schoolStartTime));
+        builder.append(" - ");
+        builder.append(formatDisplayTime(schoolEndTime));
 
-        builder.append(
-                formatDisplayTime(
-                        schoolStartTime
-                )
-        );
-
-        builder.append(
-                " - "
-        );
-
-        builder.append(
-                formatDisplayTime(
-                        schoolEndTime
-                )
-        );
-
-        builder.append(
-                "\nPeriod Duration: "
-        );
-
-        builder.append(
-                periodMinutes
-        );
-
-        builder.append(
-                " minutes"
-        );
+        builder.append("\nPeriod Duration: ");
+        builder.append(periodMinutes);
+        builder.append(" minutes");
 
         if (!breakSettings.isEmpty()) {
 
-            builder.append(
-                    "\nBreaks: "
-            );
+            builder.append("\nBreaks: ");
 
-            for (
-                    int i = 0;
-                    i < breakSettings.size();
-                    i++
-            ) {
+            for (int i = 0; i < breakSettings.size(); i++) {
 
                 if (i > 0) {
-                    builder.append(
-                            " • "
-                    );
+                    builder.append(" \u2022 ");
                 }
 
-                BreakSetting setting =
-                        breakSettings.get(i);
+                BreakSetting setting = breakSettings.get(i);
 
-                builder.append(
-                        "Break "
-                );
-
-                builder.append(
-                        i + 1
-                );
-
-                builder.append(
-                        " after P"
-                );
-
-                builder.append(
-                        setting.afterPeriod
-                );
-
-                builder.append(
-                        " ("
-                );
-
-                builder.append(
-                        setting.minutes
-                );
-
-                builder.append(
-                        " min)"
-                );
+                builder.append("Break ");
+                builder.append(i + 1);
+                builder.append(" after P");
+                builder.append(setting.afterPeriod);
+                builder.append(" (");
+                builder.append(setting.minutes);
+                builder.append(" min)");
             }
         }
 
-        tvScheduleInfo.setText(
-                builder.toString()
-        );
+        tvScheduleInfo.setText(builder.toString());
     }
 
     // =========================================================
@@ -1052,272 +656,142 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
         clearTable();
 
-        if (periodMinutes <= 0 ||
-                schoolStartTime.isEmpty() ||
-                schoolEndTime.isEmpty()) {
+        if (periodMinutes <= 0
+                || schoolStartTime.isEmpty()
+                || schoolEndTime.isEmpty()) {
 
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Configure School Time first."
-            );
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Configure School Time first.");
 
             return;
         }
 
-        String selectedClass =
-                getSpinnerValue(
-                        spinnerClass
-                );
+        String selectedClass = getSpinnerValue(spinnerClass);
+        String selectedDivision = getSpinnerValue(spinnerDivision);
+        String selectedDay = getSpinnerValue(spinnerDay);
 
-        String selectedDivision =
-                getSpinnerValue(
-                        spinnerDivision
-                );
+        if (selectedClass.isEmpty()
+                || selectedClass.equalsIgnoreCase("Select Class")) {
 
-        String selectedDay =
-                getSpinnerValue(
-                        spinnerDay
-                );
-
-        if (selectedClass.isEmpty() ||
-                selectedClass.equalsIgnoreCase(
-                        "Select Class"
-                )) {
-
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Select Class"
-            );
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Select Class");
 
             return;
         }
 
-        if (selectedDivision.isEmpty() ||
-                selectedDivision.equalsIgnoreCase(
-                        "Select Division"
-                )) {
+        if (selectedDivision.isEmpty()
+                || selectedDivision.equalsIgnoreCase("Select Division")) {
 
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Select Division"
-            );
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Select Division");
 
             return;
         }
 
         if (selectedDay.isEmpty()) {
 
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Select Day"
-            );
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Select Day");
 
             return;
         }
 
         // Saturday Holiday
-        if (selectedDay.equalsIgnoreCase(
-                "Saturday"
-        )
-                &&
-                saturdayMode.equalsIgnoreCase(
-                        "Holiday"
-                )) {
+        if (selectedDay.equalsIgnoreCase("Saturday")
+                && saturdayMode.equalsIgnoreCase("Holiday")) {
 
-            addHolidayRow(
-                    "Saturday - Holiday"
-            );
+            tvNoPeriods.setVisibility(View.GONE);
+            addHolidayRow("Saturday - Holiday");
 
             return;
         }
 
-        tvNoPeriods.setVisibility(
-                View.GONE
-        );
+        String effectiveEnd = getEffectiveEndTime(selectedDay);
+
+        int current = toMinutes(schoolStartTime);
+        int end = toMinutes(effectiveEnd);
+
+        if (current < 0 || end <= current) {
+
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("Invalid School Time.");
+
+            return;
+        }
+
+        tvNoPeriods.setVisibility(View.GONE);
 
         addTableHeader();
 
-        String effectiveEnd =
-                getEffectiveEndTime(
-                        selectedDay
-                );
-
-        int current =
-                toMinutes(
-                        schoolStartTime
-                );
-
-        int end =
-                toMinutes(
-                        effectiveEnd
-                );
-
-        if (current < 0 ||
-                end <= current) {
-
-            tvNoPeriods.setVisibility(
-                    View.VISIBLE
-            );
-
-            tvNoPeriods.setText(
-                    "Invalid School Time."
-            );
-
-            return;
-        }
-
         int periodNumber = 1;
 
-        while (
-                current < end &&
-                        periodNumber <= 30
-        ) {
+        while (current < end && periodNumber <= 30) {
 
-            // BREAK
-            if (periodNumber > 1) {
-
-                BreakSetting breakSetting =
-                        findBreakAfter(
-                                periodNumber - 1
-                        );
-
-                if (breakSetting != null) {
-
-                    int breakStart =
-                            current;
-
-                    int breakEnd =
-                            current
-                                    + breakSetting.minutes;
-
-                    if (breakEnd <= end) {
-
-                        addBreakRow(
-                                breakSetting,
-                                breakStart,
-                                breakEnd
-                        );
-
-                        current =
-                                breakEnd;
-                    }
-                }
-            }
+            BreakSetting breakSetting =
+                    periodNumber > 1
+                            ? findBreakAfter(periodNumber - 1)
+                            : null;
 
             int periodStart =
-                    current;
+                    current + (breakSetting != null ? breakSetting.minutes : 0);
 
-            int periodEnd =
-                    current
-                            + periodMinutes;
+            int periodEnd = periodStart + periodMinutes;
 
+            // Do not add a break row if no period fits after it
             if (periodEnd > end) {
                 break;
             }
 
+            if (breakSetting != null) {
+                addBreakRow(breakSetting, current, periodStart);
+            }
+
             TimetableRow row =
-                    addPeriodRow(
-                            periodNumber,
-                            periodStart,
-                            periodEnd
-                    );
+                    addPeriodRow(periodNumber, periodStart, periodEnd);
 
-            timetableRows.add(
-                    row
-            );
+            timetableRows.add(row);
 
-            current =
-                    periodEnd;
-
+            current = periodEnd;
             periodNumber++;
         }
 
-        btnSaveTimetable.setEnabled(
-                !timetableRows.isEmpty()
-        );
+        if (timetableRows.isEmpty()) {
 
-        /*
-         * IMPORTANT:
-         * After creating empty rows,
-         * load saved Firebase data.
-         */
-        loadSavedTimetable(
-                selectedClass,
-                selectedDivision,
-                selectedDay
-        );
+            timetableContainer.removeAllViews();
+
+            tvNoPeriods.setVisibility(View.VISIBLE);
+            tvNoPeriods.setText("No periods fit in the school time.");
+
+            btnSaveTimetable.setEnabled(false);
+
+            return;
+        }
+
+        btnSaveTimetable.setEnabled(true);
+
+        // After creating empty rows, load saved Firebase data.
+        loadSavedTimetable(selectedClass, selectedDivision, selectedDay);
     }
 
     // =========================================================
     // EFFECTIVE END TIME
     // =========================================================
 
-    private String getEffectiveEndTime(
-            String selectedDay
-    ) {
+    /*
+     * NOTE: The month-end half-day is intentionally NOT applied here.
+     * Shortening the table on the last day of the month would make the
+     * save operation delete the later periods of the weekly timetable.
+     */
+    private String getEffectiveEndTime(String selectedDay) {
 
-        String result =
-                schoolEndTime;
+        if (selectedDay.equalsIgnoreCase("Saturday")
+                && saturdayMode.equalsIgnoreCase("Half Day")
+                && !saturdayEndTime.isEmpty()) {
 
-        if (selectedDay.equalsIgnoreCase(
-                "Saturday"
-        )) {
-
-            if (saturdayMode.equalsIgnoreCase(
-                    "Half Day"
-            )
-                    &&
-                    !saturdayEndTime.isEmpty()) {
-
-                result =
-                        saturdayEndTime;
-            }
+            return saturdayEndTime;
         }
 
-        Calendar calendar =
-                Calendar.getInstance();
-
-        int lastDay =
-                calendar.getActualMaximum(
-                        Calendar.DAY_OF_MONTH
-                );
-
-        String today =
-                new SimpleDateFormat(
-                        "EEEE",
-                        Locale.ENGLISH
-                ).format(
-                        new Date()
-                );
-
-        if (monthEndHalfDay &&
-                selectedDay.equalsIgnoreCase(
-                        today
-                )
-                &&
-                calendar.get(
-                        Calendar.DAY_OF_MONTH
-                ) == lastDay
-                &&
-                !monthEndEndTime.isEmpty()) {
-
-            result =
-                    monthEndEndTime;
-        }
-
-        return result;
+        return schoolEndTime;
     }
 
     // =========================================================
@@ -1326,96 +800,33 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void addTableHeader() {
 
-        LinearLayout header =
-                new LinearLayout(this);
+        LinearLayout header = new LinearLayout(this);
 
-        header.setOrientation(
-                LinearLayout.HORIZONTAL
-        );
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(5), 0, dp(5), 0);
+        header.setBackgroundColor(PURPLE);
 
-        header.setGravity(
-                Gravity.CENTER_VERTICAL
-        );
+        header.addView(createHeader("PERIOD", 0.8f));
+        header.addView(createHeader("TIME", 1.5f));
+        header.addView(createHeader("SUBJECT", 2.1f));
+        header.addView(createHeader("TEACHER", 2.1f));
 
-        header.setPadding(
-                dp(5),
-                0,
-                dp(5),
-                0
-        );
-
-        header.setBackgroundColor(
-                PURPLE
-        );
-
-        header.addView(
-                createHeader(
-                        "PERIOD",
-                        0.8f
-                )
-        );
-
-        header.addView(
-                createHeader(
-                        "TIME",
-                        1.5f
-                )
-        );
-
-        header.addView(
-                createHeader(
-                        "SUBJECT",
-                        2.1f
-                )
-        );
-
-        header.addView(
-                createHeader(
-                        "TEACHER",
-                        2.1f
-                )
-        );
-
-        timetableContainer.addView(
-                header
-        );
+        timetableContainer.addView(header);
     }
 
-    private TextView createHeader(
-            String text,
-            float weight
-    ) {
+    private TextView createHeader(String text, float weight) {
 
-        TextView view =
-                new TextView(this);
+        TextView view = new TextView(this);
 
-        view.setText(
-                text
-        );
-
-        view.setTextColor(
-                Color.WHITE
-        );
-
-        view.setTextSize(
-                9
-        );
-
-        view.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
-
-        view.setGravity(
-                Gravity.CENTER
-        );
+        view.setText(text);
+        view.setTextColor(Color.WHITE);
+        view.setTextSize(9);
+        view.setTypeface(null, Typeface.BOLD);
+        view.setGravity(Gravity.CENTER);
 
         view.setLayoutParams(
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(42),
-                        weight
-                )
+                new LinearLayout.LayoutParams(0, dp(42), weight)
         );
 
         return view;
@@ -1431,46 +842,19 @@ public class TeacherTimetableActivity extends AppCompatActivity {
             int endMinutes
     ) {
 
-        TimetableRow row =
-                new TimetableRow();
+        TimetableRow row = new TimetableRow();
 
-        row.periodNumber =
-                periodNumber;
+        row.periodNumber = periodNumber;
+        row.isBreak = false;
+        row.startTime = minutesToTime(startMinutes);
+        row.endTime = minutesToTime(endMinutes);
 
-        row.isBreak =
-                false;
+        LinearLayout rowLayout = new LinearLayout(this);
 
-        row.startTime =
-                minutesToTime(
-                        startMinutes
-                );
-
-        row.endTime =
-                minutesToTime(
-                        endMinutes
-                );
-
-        LinearLayout rowLayout =
-                new LinearLayout(this);
-
-        rowLayout.setOrientation(
-                LinearLayout.HORIZONTAL
-        );
-
-        rowLayout.setGravity(
-                Gravity.CENTER_VERTICAL
-        );
-
-        rowLayout.setPadding(
-                dp(4),
-                dp(3),
-                dp(4),
-                dp(3)
-        );
-
-        rowLayout.setBackgroundColor(
-                Color.WHITE
-        );
+        rowLayout.setOrientation(LinearLayout.HORIZONTAL);
+        rowLayout.setGravity(Gravity.CENTER_VERTICAL);
+        rowLayout.setPadding(dp(4), dp(3), dp(4), dp(3));
+        rowLayout.setBackgroundColor(Color.WHITE);
 
         LinearLayout.LayoutParams rowParams =
                 new LinearLayout.LayoutParams(
@@ -1478,44 +862,17 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                         dp(66)
                 );
 
-        rowParams.setMargins(
-                0,
-                1,
-                0,
-                1
-        );
+        rowParams.setMargins(0, 1, 0, 1);
+        rowLayout.setLayoutParams(rowParams);
 
-        rowLayout.setLayoutParams(
-                rowParams
-        );
-
-        // -----------------------------------------------------
         // PERIOD
-        // -----------------------------------------------------
+        TextView period = new TextView(this);
 
-        TextView period =
-                new TextView(this);
-
-        period.setText(
-                "P" + periodNumber
-        );
-
-        period.setTextColor(
-                PURPLE
-        );
-
-        period.setTextSize(
-                12
-        );
-
-        period.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
-
-        period.setGravity(
-                Gravity.CENTER
-        );
+        period.setText("P" + periodNumber);
+        period.setTextColor(PURPLE);
+        period.setTextSize(12);
+        period.setTypeface(null, Typeface.BOLD);
+        period.setGravity(Gravity.CENTER);
 
         rowLayout.addView(
                 period,
@@ -1526,35 +883,18 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                 )
         );
 
-        // -----------------------------------------------------
         // TIME
-        // -----------------------------------------------------
-
-        TextView time =
-                new TextView(this);
+        TextView time = new TextView(this);
 
         time.setText(
-                formatDisplayTime(
-                        row.startTime
-                )
+                formatDisplayTime(row.startTime)
                         + "\n-\n"
-                        +
-                        formatDisplayTime(
-                                row.endTime
-                        )
+                        + formatDisplayTime(row.endTime)
         );
 
-        time.setTextColor(
-                Color.DKGRAY
-        );
-
-        time.setTextSize(
-                8
-        );
-
-        time.setGravity(
-                Gravity.CENTER
-        );
+        time.setTextColor(Color.DKGRAY);
+        time.setTextSize(8);
+        time.setGravity(Gravity.CENTER);
 
         rowLayout.addView(
                 time,
@@ -1565,112 +905,59 @@ public class TeacherTimetableActivity extends AppCompatActivity {
                 )
         );
 
-        // -----------------------------------------------------
         // SUBJECT
-        // -----------------------------------------------------
+        EditText subject = new EditText(this);
 
-        EditText subject =
-                new EditText(this);
-
-        subject.setHint(
-                "Subject"
-        );
-
-        subject.setTextSize(
-                11
-        );
-
-        subject.setSingleLine(
-                true
-        );
+        subject.setHint("Subject");
+        subject.setTextSize(11);
+        subject.setSingleLine(true);
 
         subject.setInputType(
                 InputType.TYPE_CLASS_TEXT
-                        |
-                        InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
         );
 
-        subject.setPadding(
-                dp(5),
-                0,
-                dp(5),
-                0
-        );
+        subject.setPadding(dp(5), 0, dp(5), 0);
+        subject.setBackgroundColor(Color.rgb(248, 248, 250));
 
-        subject.setBackgroundColor(
-                Color.rgb(
-                        248,
-                        248,
-                        250
-                )
-        );
-
-        row.subjectEditText =
-                subject;
+        row.subjectEditText = subject;
 
         rowLayout.addView(
                 subject,
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(46),
-                        2.1f
-                )
+                new LinearLayout.LayoutParams(0, dp(46), 2.1f)
         );
 
-        // -----------------------------------------------------
         // TEACHER SPINNER
-        // -----------------------------------------------------
+        // Holds TeacherOption objects, so the selected teacher is read
+        // directly from the spinner (no index mapping needed).
+        Spinner teacherSpinner = new Spinner(this);
 
-        Spinner teacherSpinner =
-                new Spinner(this);
+        ArrayList<TeacherOption> options = new ArrayList<>();
 
-        ArrayList<String> teacherNames =
-                new ArrayList<>();
+        options.add(new TeacherOption("", "Select Teacher"));
+        options.addAll(teacherList);
 
-        teacherNames.add(
-                "Select Teacher"
-        );
-
-        for (
-                TeacherOption teacher :
-                teacherList
-        ) {
-
-            teacherNames.add(
-                    teacher.name
-            );
-        }
-
-        ArrayAdapter<String> teacherAdapter =
+        ArrayAdapter<TeacherOption> teacherAdapter =
                 new ArrayAdapter<>(
                         this,
                         android.R.layout.simple_spinner_item,
-                        teacherNames
+                        options
                 );
 
         teacherAdapter.setDropDownViewResource(
                 android.R.layout.simple_spinner_dropdown_item
         );
 
-        teacherSpinner.setAdapter(
-                teacherAdapter
-        );
+        teacherSpinner.setAdapter(teacherAdapter);
 
-        row.teacherSpinner =
-                teacherSpinner;
+        row.teacherSpinner = teacherSpinner;
 
         rowLayout.addView(
                 teacherSpinner,
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(46),
-                        2.1f
-                )
+                new LinearLayout.LayoutParams(0, dp(46), 2.1f)
         );
 
-        timetableContainer.addView(
-                rowLayout
-        );
+        timetableContainer.addView(rowLayout);
 
         return row;
     }
@@ -1685,173 +972,73 @@ public class TeacherTimetableActivity extends AppCompatActivity {
             int endMinutes
     ) {
 
-        LinearLayout breakRow =
-                new LinearLayout(this);
+        LinearLayout breakRow = new LinearLayout(this);
 
-        breakRow.setOrientation(
-                LinearLayout.HORIZONTAL
-        );
+        breakRow.setOrientation(LinearLayout.HORIZONTAL);
+        breakRow.setGravity(Gravity.CENTER_VERTICAL);
+        breakRow.setPadding(dp(8), 0, dp(8), 0);
+        breakRow.setBackgroundColor(LIGHT_PURPLE);
 
-        breakRow.setGravity(
-                Gravity.CENTER_VERTICAL
-        );
+        TextView breakName = new TextView(this);
 
-        breakRow.setPadding(
-                dp(8),
-                0,
-                dp(8),
-                0
-        );
-
-        breakRow.setBackgroundColor(
-                LIGHT_PURPLE
-        );
-
-        TextView breakName =
-                new TextView(this);
-
-        breakName.setText(
-                "☕ Break "
-                        + setting.afterPeriod
-        );
-
-        breakName.setTextSize(
-                10
-        );
-
-        breakName.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
-
-        breakName.setTextColor(
-                Color.rgb(
-                        75,
-                        58,
-                        168
-                )
-        );
-
-        breakName.setGravity(
-                Gravity.CENTER
-        );
+        breakName.setText("\u2615 Break " + setting.afterPeriod);
+        breakName.setTextSize(10);
+        breakName.setTypeface(null, Typeface.BOLD);
+        breakName.setTextColor(Color.rgb(75, 58, 168));
+        breakName.setGravity(Gravity.CENTER);
 
         breakRow.addView(
                 breakName,
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(42),
-                        1.5f
-                )
+                new LinearLayout.LayoutParams(0, dp(42), 1.5f)
         );
 
-        TextView time =
-                new TextView(this);
+        TextView time = new TextView(this);
 
         time.setText(
-                formatDisplayTime(
-                        minutesToTime(
-                                startMinutes
-                        )
-                )
+                formatDisplayTime(minutesToTime(startMinutes))
                         + " - "
-                        +
-                        formatDisplayTime(
-                                minutesToTime(
-                                        endMinutes
-                                )
-                        )
+                        + formatDisplayTime(minutesToTime(endMinutes))
         );
 
-        time.setTextSize(
-                9
-        );
-
-        time.setGravity(
-                Gravity.CENTER
-        );
+        time.setTextSize(9);
+        time.setGravity(Gravity.CENTER);
 
         breakRow.addView(
                 time,
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(42),
-                        1.5f
-                )
+                new LinearLayout.LayoutParams(0, dp(42), 1.5f)
         );
 
-        TextView duration =
-                new TextView(this);
+        TextView duration = new TextView(this);
 
-        duration.setText(
-                setting.minutes
-                        + " min"
-        );
-
-        duration.setTextSize(
-                9
-        );
-
-        duration.setGravity(
-                Gravity.CENTER
-        );
+        duration.setText(setting.minutes + " min");
+        duration.setTextSize(9);
+        duration.setGravity(Gravity.CENTER);
 
         breakRow.addView(
                 duration,
-                new LinearLayout.LayoutParams(
-                        0,
-                        dp(42),
-                        1.0f
-                )
+                new LinearLayout.LayoutParams(0, dp(42), 1.0f)
         );
 
-        timetableContainer.addView(
-                breakRow
-        );
+        timetableContainer.addView(breakRow);
     }
 
     // =========================================================
     // HOLIDAY
     // =========================================================
 
-    private void addHolidayRow(
-            String text
-    ) {
+    private void addHolidayRow(String text) {
 
-        TextView holiday =
-                new TextView(this);
+        TextView holiday = new TextView(this);
 
-        holiday.setText(
-                text
-        );
+        holiday.setText(text);
+        holiday.setTextSize(18);
+        holiday.setTypeface(null, Typeface.BOLD);
+        holiday.setGravity(Gravity.CENTER);
+        holiday.setPadding(dp(20), dp(40), dp(20), dp(40));
 
-        holiday.setTextSize(
-                18
-        );
+        timetableContainer.addView(holiday);
 
-        holiday.setTypeface(
-                null,
-                android.graphics.Typeface.BOLD
-        );
-
-        holiday.setGravity(
-                Gravity.CENTER
-        );
-
-        holiday.setPadding(
-                dp(20),
-                dp(40),
-                dp(20),
-                dp(40)
-        );
-
-        timetableContainer.addView(
-                holiday
-        );
-
-        btnSaveTimetable.setEnabled(
-                true
-        );
+        btnSaveTimetable.setEnabled(true);
     }
 
     // =========================================================
@@ -1869,155 +1056,89 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         }
 
         db.collection("timetables")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    // Ignore stale results: the selection may have
+                    // changed while this query was running.
+                    if (!className.equalsIgnoreCase(
+                            getSpinnerValue(spinnerClass))
+                            || !division.equalsIgnoreCase(
+                            getSpinnerValue(spinnerDivision))
+                            || !day.equalsIgnoreCase(
+                            getSpinnerValue(spinnerDay))) {
+                        return;
+                    }
 
-                                String savedClass =
-                                        safe(
-                                                doc.getString(
-                                                        "className"
-                                                )
-                                        );
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                String savedDivision =
-                                        safe(
-                                                doc.getString(
-                                                        "division"
-                                                )
-                                        );
+                        String savedClass = safe(doc.getString("className"));
+                        String savedDivision = safe(doc.getString("division"));
+                        String savedDay = safe(doc.getString("day"));
 
-                                String savedDay =
-                                        safe(
-                                                doc.getString(
-                                                        "day"
-                                                )
-                                        );
-
-                                if (!savedClass.equalsIgnoreCase(
-                                        className
-                                )) {
-                                    continue;
-                                }
-
-                                if (!savedDivision.equalsIgnoreCase(
-                                        division
-                                )) {
-                                    continue;
-                                }
-
-                                if (!savedDay.equalsIgnoreCase(
-                                        day
-                                )) {
-                                    continue;
-                                }
-
-                                boolean recess =
-                                        Boolean.TRUE.equals(
-                                                doc.getBoolean(
-                                                        "recess"
-                                                )
-                                        );
-
-                                if (recess) {
-                                    continue;
-                                }
-
-                                int period =
-                                        getIntValue(
-                                                doc.get(
-                                                        "periodNumber"
-                                                )
-                                        );
-
-                                if (period <= 0) {
-                                    continue;
-                                }
-
-                                String subject =
-                                        safe(
-                                                doc.getString(
-                                                        "subject"
-                                                )
-                                        );
-
-                                String savedTeacherId =
-                                        safe(
-                                                doc.getString(
-                                                        "teacherId"
-                                                )
-                                        );
-
-                                for (
-                                        TimetableRow row :
-                                        timetableRows
-                                ) {
-
-                                    if (row.periodNumber !=
-                                            period) {
-                                        continue;
-                                    }
-
-                                    row.subjectEditText.setText(
-                                            subject
-                                    );
-
-                                    selectTeacher(
-                                            row.teacherSpinner,
-                                            savedTeacherId
-                                    );
-
-                                    break;
-                                }
-                            }
+                        if (!savedClass.equalsIgnoreCase(className)) {
+                            continue;
                         }
-                );
+
+                        if (!savedDivision.equalsIgnoreCase(division)) {
+                            continue;
+                        }
+
+                        if (!savedDay.equalsIgnoreCase(day)) {
+                            continue;
+                        }
+
+                        boolean recess =
+                                Boolean.TRUE.equals(doc.getBoolean("recess"));
+
+                        if (recess) {
+                            continue;
+                        }
+
+                        int period = getIntValue(doc.get("periodNumber"));
+
+                        if (period <= 0) {
+                            continue;
+                        }
+
+                        String subject = safe(doc.getString("subject"));
+                        String savedTeacherId =
+                                safe(doc.getString("teacherId"));
+
+                        for (TimetableRow row : timetableRows) {
+
+                            if (row.periodNumber != period) {
+                                continue;
+                            }
+
+                            row.subjectEditText.setText(subject);
+
+                            selectTeacher(row.teacherSpinner, savedTeacherId);
+
+                            break;
+                        }
+                    }
+                });
     }
 
     // =========================================================
     // SELECT TEACHER IN SPINNER
     // =========================================================
 
-    private void selectTeacher(
-            Spinner spinner,
-            String staffId
-    ) {
+    private void selectTeacher(Spinner spinner, String teacherId) {
 
-        if (spinner == null ||
-                staffId.isEmpty()) {
+        if (spinner == null || teacherId.isEmpty()) {
             return;
         }
 
-        for (
-                int i = 0;
-                i < teacherList.size();
-                i++
-        ) {
+        for (int i = 0; i < spinner.getCount(); i++) {
 
             TeacherOption teacher =
-                    teacherList.get(i);
+                    (TeacherOption) spinner.getItemAtPosition(i);
 
-            if (teacher.staffId.equals(
-                    staffId
-            )) {
-
-                /*
-                 * +1 because first item is
-                 * "Select Teacher".
-                 */
-                spinner.setSelection(
-                        i + 1
-                );
-
+            if (teacher.staffId.equals(teacherId)) {
+                spinner.setSelection(i);
                 return;
             }
         }
@@ -2029,68 +1150,33 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
     private void saveTimetable() {
 
-        String selectedClass =
-                getSpinnerValue(
-                        spinnerClass
-                );
+        String selectedClass = getSpinnerValue(spinnerClass);
+        String selectedDivision = getSpinnerValue(spinnerDivision);
+        String selectedDay = getSpinnerValue(spinnerDay);
 
-        String selectedDivision =
-                getSpinnerValue(
-                        spinnerDivision
-                );
+        if (selectedClass.isEmpty()
+                || selectedClass.equalsIgnoreCase("Select Class")) {
 
-        String selectedDay =
-                getSpinnerValue(
-                        spinnerDay
-                );
-
-        if (selectedClass.isEmpty() ||
-                selectedClass.equalsIgnoreCase(
-                        "Select Class"
-                )) {
-
-            Toast.makeText(
-                    this,
-                    "Select Class",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            Toast.makeText(this, "Select Class", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (selectedDivision.isEmpty() ||
-                selectedDivision.equalsIgnoreCase(
-                        "Select Division"
-                )) {
+        if (selectedDivision.isEmpty()
+                || selectedDivision.equalsIgnoreCase("Select Division")) {
 
-            Toast.makeText(
-                    this,
-                    "Select Division",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            Toast.makeText(this, "Select Division", Toast.LENGTH_SHORT).show();
             return;
         }
 
         if (selectedDay.isEmpty()) {
 
-            Toast.makeText(
-                    this,
-                    "Select Day",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            Toast.makeText(this, "Select Day", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // SATURDAY HOLIDAY
-        if (selectedDay.equalsIgnoreCase(
-                "Saturday"
-        )
-                &&
-                saturdayMode.equalsIgnoreCase(
-                        "Holiday"
-                )) {
+        if (selectedDay.equalsIgnoreCase("Saturday")
+                && saturdayMode.equalsIgnoreCase("Holiday")) {
 
             saveSaturdayHoliday(
                     selectedClass,
@@ -2102,40 +1188,27 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         }
 
         // VALIDATE
-        for (
-                TimetableRow row :
-                timetableRows
-        ) {
+        for (TimetableRow row : timetableRows) {
 
             String subject =
-                    row.subjectEditText
-                            .getText()
-                            .toString()
-                            .trim();
+                    row.subjectEditText.getText().toString().trim();
 
-            int teacherPosition =
-                    row.teacherSpinner
-                            .getSelectedItemPosition();
+            TeacherOption chosen =
+                    (TeacherOption) row.teacherSpinner.getSelectedItem();
 
             if (subject.isEmpty()) {
 
-                row.subjectEditText.setError(
-                        "Enter subject"
-                );
-
+                row.subjectEditText.setError("Enter subject");
                 row.subjectEditText.requestFocus();
 
                 return;
             }
 
-            if (teacherPosition <= 0 ||
-                    teacherPosition >
-                            teacherList.size()) {
+            if (chosen == null || chosen.staffId.isEmpty()) {
 
                 Toast.makeText(
                         this,
-                        "Select teacher for P"
-                                + row.periodNumber,
+                        "Select teacher for P" + row.periodNumber,
                         Toast.LENGTH_SHORT
                 ).show();
 
@@ -2145,230 +1218,101 @@ public class TeacherTimetableActivity extends AppCompatActivity {
             }
         }
 
-        btnSaveTimetable.setEnabled(
-                false
-        );
+        btnSaveTimetable.setEnabled(false);
 
         db.collection("timetables")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            WriteBatch batch =
-                                    db.batch();
+                    WriteBatch batch = db.batch();
 
-                            // DELETE OLD
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    // DELETE OLD
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                String oldClass =
-                                        safe(
-                                                doc.getString(
-                                                        "className"
-                                                )
-                                        );
+                        String oldClass = safe(doc.getString("className"));
+                        String oldDivision = safe(doc.getString("division"));
+                        String oldDay = safe(doc.getString("day"));
 
-                                String oldDivision =
-                                        safe(
-                                                doc.getString(
-                                                        "division"
-                                                )
-                                        );
+                        if (oldClass.equalsIgnoreCase(selectedClass)
+                                && oldDivision.equalsIgnoreCase(selectedDivision)
+                                && oldDay.equalsIgnoreCase(selectedDay)) {
 
-                                String oldDay =
-                                        safe(
-                                                doc.getString(
-                                                        "day"
-                                                )
-                                        );
-
-                                if (oldClass.equalsIgnoreCase(
-                                        selectedClass
-                                )
-                                        &&
-                                        oldDivision.equalsIgnoreCase(
-                                                selectedDivision
-                                        )
-                                        &&
-                                        oldDay.equalsIgnoreCase(
-                                                selectedDay
-                                        )) {
-
-                                    batch.delete(
-                                            doc.getReference()
-                                    );
-                                }
-                            }
-
-                            // SAVE NEW
-                            for (
-                                    TimetableRow row :
-                                    timetableRows
-                            ) {
-
-                                String subject =
-                                        row.subjectEditText
-                                                .getText()
-                                                .toString()
-                                                .trim();
-
-                                int position =
-                                        row.teacherSpinner
-                                                .getSelectedItemPosition();
-
-                                TeacherOption teacher =
-                                        teacherList.get(
-                                                position - 1
-                                        );
-
-                                Map<String, Object> data =
-                                        new HashMap<>();
-
-                                data.put(
-                                        "schoolId",
-                                        schoolId
-                                );
-
-                                /*
-                                 * VERY IMPORTANT:
-                                 * Actual selected teacher's
-                                 * staffId is saved.
-                                 */
-                                data.put(
-                                        "teacherId",
-                                        teacher.staffId
-                                );
-
-                                data.put(
-                                        "teacherName",
-                                        teacher.name
-                                );
-
-                                data.put(
-                                        "className",
-                                        selectedClass
-                                );
-
-                                data.put(
-                                        "division",
-                                        selectedDivision
-                                );
-
-                                data.put(
-                                        "subject",
-                                        subject
-                                );
-
-                                data.put(
-                                        "startTime",
-                                        row.startTime
-                                );
-
-                                data.put(
-                                        "endTime",
-                                        row.endTime
-                                );
-
-                                data.put(
-                                        "day",
-                                        selectedDay
-                                );
-
-                                data.put(
-                                        "periodNumber",
-                                        row.periodNumber
-                                );
-
-                                data.put(
-                                        "recess",
-                                        false
-                                );
-
-                                data.put(
-                                        "breakMinutes",
-                                        0
-                                );
-
-                                data.put(
-                                        "createdBy",
-                                        staffId
-                                );
-
-                                data.put(
-                                        "createdAt",
-                                        FieldValue.serverTimestamp()
-                                );
-
-                                batch.set(
-                                        db.collection(
-                                                "timetables"
-                                        ).document(),
-                                        data
-                                );
-                            }
-
-                            batch.commit()
-                                    .addOnSuccessListener(
-                                            unused -> {
-
-                                                btnSaveTimetable
-                                                        .setEnabled(
-                                                                true
-                                                        );
-
-                                                Toast.makeText(
-                                                        this,
-                                                        "Timetable Saved Successfully",
-                                                        Toast.LENGTH_SHORT
-                                                ).show();
-
-                                                /*
-                                                 * Reload the exact
-                                                 * saved table.
-                                                 */
-                                                refreshTimetableRows();
-                                            }
-                                    )
-                                    .addOnFailureListener(
-                                            e -> {
-
-                                                btnSaveTimetable
-                                                        .setEnabled(
-                                                                true
-                                                        );
-
-                                                Toast.makeText(
-                                                        this,
-                                                        "Save failed: "
-                                                                + e.getMessage(),
-                                                        Toast.LENGTH_LONG
-                                                ).show();
-                                            }
-                                    );
+                            batch.delete(doc.getReference());
                         }
-                )
-                .addOnFailureListener(
-                        e -> {
+                    }
 
-                            btnSaveTimetable
-                                    .setEnabled(
-                                            true
-                                    );
+                    // SAVE NEW
+                    for (TimetableRow row : timetableRows) {
 
-                            Toast.makeText(
-                                    this,
-                                    "Unable to update timetable: "
-                                            + e.getMessage(),
-                                    Toast.LENGTH_LONG
-                            ).show();
-                        }
-                );
+                        String subject =
+                                row.subjectEditText.getText().toString().trim();
+
+                        TeacherOption teacher =
+                                (TeacherOption) row.teacherSpinner
+                                        .getSelectedItem();
+
+                        Map<String, Object> data = new HashMap<>();
+
+                        data.put("schoolId", schoolId);
+
+                        // Actual selected teacher's staffId is saved.
+                        data.put("teacherId", teacher.staffId);
+                        data.put("teacherName", teacher.name);
+
+                        data.put("className", selectedClass);
+                        data.put("division", selectedDivision);
+                        data.put("subject", subject);
+                        data.put("startTime", row.startTime);
+                        data.put("endTime", row.endTime);
+                        data.put("day", selectedDay);
+                        data.put("periodNumber", row.periodNumber);
+                        data.put("recess", false);
+                        data.put("breakMinutes", 0);
+                        data.put("createdBy", staffId);
+                        data.put("createdAt", FieldValue.serverTimestamp());
+
+                        batch.set(
+                                db.collection("timetables").document(),
+                                data
+                        );
+                    }
+
+                    batch.commit()
+                            .addOnSuccessListener(unused -> {
+
+                                btnSaveTimetable.setEnabled(true);
+
+                                Toast.makeText(
+                                        this,
+                                        "Timetable Saved Successfully",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+
+                                // Reload the exact saved table.
+                                refreshTimetableRows();
+                            })
+                            .addOnFailureListener(e -> {
+
+                                btnSaveTimetable.setEnabled(true);
+
+                                Toast.makeText(
+                                        this,
+                                        "Save failed: " + e.getMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            });
+                })
+                .addOnFailureListener(e -> {
+
+                    btnSaveTimetable.setEnabled(true);
+
+                    Toast.makeText(
+                            this,
+                            "Unable to update timetable: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
     // =========================================================
@@ -2381,180 +1325,83 @@ public class TeacherTimetableActivity extends AppCompatActivity {
             String day
     ) {
 
-        btnSaveTimetable.setEnabled(
-                false
-        );
+        btnSaveTimetable.setEnabled(false);
 
         db.collection("timetables")
-                .whereEqualTo(
-                        "schoolId",
-                        schoolId
-                )
+                .whereEqualTo("schoolId", schoolId)
                 .get()
-                .addOnSuccessListener(
-                        snapshot -> {
+                .addOnSuccessListener(snapshot -> {
 
-                            WriteBatch batch =
-                                    db.batch();
+                    WriteBatch batch = db.batch();
 
-                            for (
-                                    DocumentSnapshot doc :
-                                    snapshot.getDocuments()
-                            ) {
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
 
-                                String oldClass =
-                                        safe(
-                                                doc.getString(
-                                                        "className"
-                                                )
-                                        );
+                        String oldClass = safe(doc.getString("className"));
+                        String oldDivision = safe(doc.getString("division"));
+                        String oldDay = safe(doc.getString("day"));
 
-                                String oldDivision =
-                                        safe(
-                                                doc.getString(
-                                                        "division"
-                                                )
-                                        );
+                        if (oldClass.equalsIgnoreCase(className)
+                                && oldDivision.equalsIgnoreCase(division)
+                                && oldDay.equalsIgnoreCase(day)) {
 
-                                String oldDay =
-                                        safe(
-                                                doc.getString(
-                                                        "day"
-                                                )
-                                        );
-
-                                if (oldClass.equalsIgnoreCase(
-                                        className
-                                )
-                                        &&
-                                        oldDivision.equalsIgnoreCase(
-                                                division
-                                        )
-                                        &&
-                                        oldDay.equalsIgnoreCase(
-                                                day
-                                        )) {
-
-                                    batch.delete(
-                                            doc.getReference()
-                                    );
-                                }
-                            }
-
-                            Map<String, Object> data =
-                                    new HashMap<>();
-
-                            data.put(
-                                    "schoolId",
-                                    schoolId
-                            );
-
-                            data.put(
-                                    "teacherId",
-                                    staffId
-                            );
-
-                            data.put(
-                                    "teacherName",
-                                    ""
-                            );
-
-                            data.put(
-                                    "className",
-                                    className
-                            );
-
-                            data.put(
-                                    "division",
-                                    division
-                            );
-
-                            data.put(
-                                    "subject",
-                                    "Holiday"
-                            );
-
-                            data.put(
-                                    "startTime",
-                                    ""
-                            );
-
-                            data.put(
-                                    "endTime",
-                                    ""
-                            );
-
-                            data.put(
-                                    "day",
-                                    day
-                            );
-
-                            data.put(
-                                    "periodNumber",
-                                    0
-                            );
-
-                            data.put(
-                                    "recess",
-                                    false
-                            );
-
-                            data.put(
-                                    "breakMinutes",
-                                    0
-                            );
-
-                            data.put(
-                                    "createdBy",
-                                    staffId
-                            );
-
-                            data.put(
-                                    "createdAt",
-                                    FieldValue.serverTimestamp()
-                            );
-
-                            batch.set(
-                                    db.collection(
-                                            "timetables"
-                                    ).document(),
-                                    data
-                            );
-
-                            batch.commit()
-                                    .addOnSuccessListener(
-                                            unused -> {
-
-                                                btnSaveTimetable
-                                                        .setEnabled(
-                                                                true
-                                                        );
-
-                                                Toast.makeText(
-                                                        this,
-                                                        "Saturday Holiday Saved",
-                                                        Toast.LENGTH_SHORT
-                                                ).show();
-                                            }
-                                    )
-                                    .addOnFailureListener(
-                                            e -> {
-
-                                                btnSaveTimetable
-                                                        .setEnabled(
-                                                                true
-                                                        );
-
-                                                Toast.makeText(
-                                                        this,
-                                                        "Save failed: "
-                                                                + e.getMessage(),
-                                                        Toast.LENGTH_LONG
-                                                ).show();
-                                            }
-                                    );
+                            batch.delete(doc.getReference());
                         }
-                );
+                    }
+
+                    Map<String, Object> data = new HashMap<>();
+
+                    data.put("schoolId", schoolId);
+                    data.put("teacherId", staffId);
+                    data.put("teacherName", "");
+                    data.put("className", className);
+                    data.put("division", division);
+                    data.put("subject", "Holiday");
+                    data.put("startTime", "");
+                    data.put("endTime", "");
+                    data.put("day", day);
+                    data.put("periodNumber", 0);
+                    data.put("recess", false);
+                    data.put("breakMinutes", 0);
+                    data.put("createdBy", staffId);
+                    data.put("createdAt", FieldValue.serverTimestamp());
+
+                    batch.set(
+                            db.collection("timetables").document(),
+                            data
+                    );
+
+                    batch.commit()
+                            .addOnSuccessListener(unused -> {
+
+                                btnSaveTimetable.setEnabled(true);
+
+                                Toast.makeText(
+                                        this,
+                                        "Saturday Holiday Saved",
+                                        Toast.LENGTH_SHORT
+                                ).show();
+                            })
+                            .addOnFailureListener(e -> {
+
+                                btnSaveTimetable.setEnabled(true);
+
+                                Toast.makeText(
+                                        this,
+                                        "Save failed: " + e.getMessage(),
+                                        Toast.LENGTH_LONG
+                                ).show();
+                            });
+                })
+                .addOnFailureListener(e -> {
+
+                    btnSaveTimetable.setEnabled(true);
+
+                    Toast.makeText(
+                            this,
+                            "Unable to update timetable: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
     }
 
     // =========================================================
@@ -2567,35 +1414,21 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
         timetableRows.clear();
 
-        tvNoPeriods.setVisibility(
-                View.VISIBLE
-        );
+        tvNoPeriods.setVisibility(View.VISIBLE);
+        tvNoPeriods.setText("Select Class and Division");
 
-        tvNoPeriods.setText(
-                "Select Class and Division"
-        );
-
-        btnSaveTimetable.setEnabled(
-                false
-        );
+        btnSaveTimetable.setEnabled(false);
     }
 
     // =========================================================
     // FIND BREAK
     // =========================================================
 
-    private BreakSetting findBreakAfter(
-            int period
-    ) {
+    private BreakSetting findBreakAfter(int period) {
 
-        for (
-                BreakSetting setting :
-                breakSettings
-        ) {
+        for (BreakSetting setting : breakSettings) {
 
-            if (setting.afterPeriod ==
-                    period) {
-
+            if (setting.afterPeriod == period) {
                 return setting;
             }
         }
@@ -2607,50 +1440,32 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // GET SPINNER VALUE
     // =========================================================
 
-    private String getSpinnerValue(
-            Spinner spinner
-    ) {
+    private String getSpinnerValue(Spinner spinner) {
 
-        if (spinner == null ||
-                spinner.getSelectedItem() == null) {
-
+        if (spinner == null || spinner.getSelectedItem() == null) {
             return "";
         }
 
-        return spinner
-                .getSelectedItem()
-                .toString()
-                .trim();
+        return spinner.getSelectedItem().toString().trim();
     }
 
     // =========================================================
     // INTEGER
     // =========================================================
 
-    private int getIntValue(
-            Object value
-    ) {
+    private int getIntValue(Object value) {
 
         if (value == null) {
             return 0;
         }
 
         if (value instanceof Number) {
-
-            return ((Number) value)
-                    .intValue();
+            return ((Number) value).intValue();
         }
 
         try {
-
-            return Integer.parseInt(
-                    String.valueOf(
-                            value
-                    ).trim()
-            );
-
+            return Integer.parseInt(String.valueOf(value).trim());
         } catch (Exception e) {
-
             return 0;
         }
     }
@@ -2659,47 +1474,30 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // TIME TO MINUTES
     // =========================================================
 
-    private int toMinutes(
-            String value
-    ) {
+    private int toMinutes(String value) {
 
-        if (value == null ||
-                value.trim().isEmpty()) {
-
+        if (value == null || value.trim().isEmpty()) {
             return -1;
         }
 
         try {
 
-            String[] parts =
-                    value.split(":");
+            String[] parts = value.split(":");
 
             if (parts.length != 2) {
                 return -1;
             }
 
-            int hour =
-                    Integer.parseInt(
-                            parts[0]
-                    );
+            int hour = Integer.parseInt(parts[0]);
+            int minute = Integer.parseInt(parts[1]);
 
-            int minute =
-                    Integer.parseInt(
-                            parts[1]
-                    );
-
-            if (hour < 0 ||
-                    hour > 23 ||
-                    minute < 0 ||
-                    minute > 59) {
-
+            if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
                 return -1;
             }
 
             return hour * 60 + minute;
 
         } catch (Exception e) {
-
             return -1;
         }
     }
@@ -2708,69 +1506,44 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // MINUTES TO TIME
     // =========================================================
 
-    private String minutesToTime(
-            int totalMinutes
-    ) {
+    private String minutesToTime(int totalMinutes) {
 
-        int hour =
-                totalMinutes / 60;
+        int hour = totalMinutes / 60;
+        int minute = totalMinutes % 60;
 
-        int minute =
-                totalMinutes % 60;
-
-        return String.format(
-                Locale.getDefault(),
-                "%02d:%02d",
-                hour,
-                minute
-        );
+        // Locale.US so digits are always 0-9 (not Marathi/Hindi/Arabic digits)
+        return String.format(Locale.US, "%02d:%02d", hour, minute);
     }
 
     // =========================================================
     // DISPLAY TIME
     // =========================================================
 
-    private String formatDisplayTime(
-            String value
-    ) {
+    private String formatDisplayTime(String value) {
 
-        if (value == null ||
-                value.trim().isEmpty()) {
-
+        if (value == null || value.trim().isEmpty()) {
             return "";
         }
 
         try {
 
             SimpleDateFormat input =
-                    new SimpleDateFormat(
-                            "HH:mm",
-                            Locale.ENGLISH
-                    );
+                    new SimpleDateFormat("HH:mm", Locale.ENGLISH);
 
             input.setLenient(false);
 
             SimpleDateFormat output =
-                    new SimpleDateFormat(
-                            "hh:mm a",
-                            Locale.ENGLISH
-                    );
+                    new SimpleDateFormat("hh:mm a", Locale.ENGLISH);
 
-            Date date =
-                    input.parse(
-                            value
-                    );
+            Date date = input.parse(value);
 
             if (date == null) {
                 return value;
             }
 
-            return output.format(
-                    date
-            );
+            return output.format(date);
 
         } catch (Exception e) {
-
             return value;
         }
     }
@@ -2779,52 +1552,31 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // CLASS SORT
     // =========================================================
 
-    private int compareClasses(
-            String a,
-            String b
-    ) {
+    private int compareClasses(String a, String b) {
 
-        int first =
-                extractNumber(a);
-
-        int second =
-                extractNumber(b);
+        int first = extractNumber(a);
+        int second = extractNumber(b);
 
         if (first != second) {
-
-            return Integer.compare(
-                    first,
-                    second
-            );
+            return Integer.compare(first, second);
         }
 
-        return a.compareToIgnoreCase(
-                b
-        );
+        return a.compareToIgnoreCase(b);
     }
 
-    private int extractNumber(
-            String value
-    ) {
+    private int extractNumber(String value) {
 
         if (value == null) {
             return 999;
         }
 
-        StringBuilder number =
-                new StringBuilder();
+        StringBuilder number = new StringBuilder();
 
-        for (
-                int i = 0;
-                i < value.length();
-                i++
-        ) {
+        for (int i = 0; i < value.length(); i++) {
 
-            char c =
-                    value.charAt(i);
+            char c = value.charAt(i);
 
             if (Character.isDigit(c)) {
-
                 number.append(c);
             }
         }
@@ -2834,13 +1586,8 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         }
 
         try {
-
-            return Integer.parseInt(
-                    number.toString()
-            );
-
+            return Integer.parseInt(number.toString());
         } catch (Exception e) {
-
             return 999;
         }
     }
@@ -2849,63 +1596,22 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // TEACHER NAME
     // =========================================================
 
-    private String buildTeacherName(
-            DocumentSnapshot document
-    ) {
+    private String buildTeacherName(DocumentSnapshot document) {
 
-        String first =
-                safe(
-                        document.getString(
-                                "firstName"
-                        )
-                );
+        String first = safe(document.getString("firstName"));
+        String middle = safe(document.getString("middleName"));
+        String last = safe(document.getString("lastName"));
 
-        String middle =
-                safe(
-                        document.getString(
-                                "middleName"
-                        )
-                );
-
-        String last =
-                safe(
-                        document.getString(
-                                "lastName"
-                        )
-                );
-
-        String full =
-                (
-                        first
-                                + " "
-                                + middle
-                                + " "
-                                + last
-                )
-                        .trim()
-                        .replaceAll(
-                                "\\s+",
-                                " "
-                        );
+        String full = (first + " " + middle + " " + last)
+                .trim()
+                .replaceAll("\\s+", " ");
 
         if (full.isEmpty()) {
-
-            full =
-                    safe(
-                            document.getString(
-                                    "name"
-                            )
-                    );
+            full = safe(document.getString("name"));
         }
 
         if (full.isEmpty()) {
-
-            full =
-                    safe(
-                            document.getString(
-                                    "teacherName"
-                            )
-                    );
+            full = safe(document.getString("teacherName"));
         }
 
         return full;
@@ -2915,30 +1621,16 @@ public class TeacherTimetableActivity extends AppCompatActivity {
     // SAFE STRING
     // =========================================================
 
-    private String safe(
-            String value
-    ) {
-
-        return value == null
-                ? ""
-                : value.trim();
+    private String safe(String value) {
+        return value == null ? "" : value.trim();
     }
 
     // =========================================================
     // DP
     // =========================================================
 
-    private int dp(
-            int value
-    ) {
-
-        return (int) (
-                value
-                        *
-                        getResources()
-                                .getDisplayMetrics()
-                                .density
-        );
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density);
     }
 
     // =========================================================
@@ -2950,16 +1642,15 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         String staffId;
         String name;
 
-        TeacherOption(
-                String staffId,
-                String name
-        ) {
+        TeacherOption(String staffId, String name) {
+            this.staffId = staffId;
+            this.name = name;
+        }
 
-            this.staffId =
-                    staffId;
-
-            this.name =
-                    name;
+        // Spinner shows this text
+        @Override
+        public String toString() {
+            return name;
         }
     }
 
@@ -2968,16 +1659,9 @@ public class TeacherTimetableActivity extends AppCompatActivity {
         int afterPeriod;
         int minutes;
 
-        BreakSetting(
-                int afterPeriod,
-                int minutes
-        ) {
-
-            this.afterPeriod =
-                    afterPeriod;
-
-            this.minutes =
-                    minutes;
+        BreakSetting(int afterPeriod, int minutes) {
+            this.afterPeriod = afterPeriod;
+            this.minutes = minutes;
         }
     }
 
@@ -3004,10 +1688,12 @@ public class TeacherTimetableActivity extends AppCompatActivity {
 
         super.onResume();
 
-        if (db != null &&
-                !schoolId.isEmpty()) {
+        // Reload only after returning from School Time Setup, so
+        // unsaved typing is not wiped on every resume.
+        if (reloadSettingsOnResume && db != null && !schoolId.isEmpty()) {
 
-            loadTeachers();
+            reloadSettingsOnResume = false;
+
             loadSchoolTimeSettings();
         }
     }

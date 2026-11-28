@@ -1,6 +1,10 @@
 package com.example.myschool;
 
 import android.app.TimePickerDialog;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
@@ -11,9 +15,10 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
-import android.widget.Toast;
 import android.widget.TextView;
-import java.util.Date;
+import android.widget.Toast;
+
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageButton;
 
@@ -21,69 +26,50 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class SchoolTimeSetupActivity extends AppCompatActivity {
 
     private AppCompatImageButton btnBack;
-
-    private EditText etStartTime;
-    private EditText etEndTime;
-    private EditText etPeriodMinutes;
-
-    private Spinner spinnerBreakCount;
-    private Spinner spinnerSaturdayMode;
-
-    private EditText etSaturdayEndTime;
-    private EditText etMonthEndEndTime;
-
+    private EditText etStartTime, etEndTime, etPeriodMinutes;
+    private Spinner spinnerBreakCount, spinnerSaturdayMode;
+    private EditText etSaturdayEndTime, etMonthEndEndTime;
     private CheckBox cbMonthEndHalfDay;
-
     private LinearLayout breakContainer;
-
     private Button btnSave;
 
     private FirebaseFirestore db;
-
     private String staffId = "";
     private String schoolId = "";
 
-    private final List<BreakRow> breakRows =
-            new ArrayList<>();
+    private final List<BreakRow> breakRows = new ArrayList<>();
 
-    private static final String[] BREAK_COUNTS = {
-            "0",
-            "1",
-            "2",
-            "3"
-    };
+    // Breaks loaded from Firestore: {afterPeriod, minutes}
+    private final List<int[]> savedBreaks = new ArrayList<>();
 
+    private static final String[] BREAK_COUNTS = {"0", "1", "2", "3"};
     private static final String[] SATURDAY_MODES = {
-            "Full Day",
-            "Half Day",
-            "Holiday"
+            "Full Day", "Half Day", "Holiday"
     };
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        setContentView(
-                R.layout.activity_school_time_setup
-        );
+        setContentView(R.layout.activity_school_time_setup);
 
         db = FirebaseFirestore.getInstance();
 
-        staffId =
-                getIntent().getStringExtra("staffId");
-
+        staffId = getIntent().getStringExtra("staffId");
         if (staffId == null) {
             staffId = "";
         }
@@ -94,1171 +80,571 @@ public class SchoolTimeSetupActivity extends AppCompatActivity {
         loadTeacherSchool();
     }
 
-    // =========================================================
-    // INITIALIZE
-    // =========================================================
-
     private void initializeViews() {
+        btnBack = findViewById(R.id.btnSchoolTimeBack);
+        etStartTime = findViewById(R.id.etSchoolStartTime);
+        etEndTime = findViewById(R.id.etSchoolEndTime);
+        etPeriodMinutes = findViewById(R.id.etPeriodMinutes);
+        spinnerBreakCount = findViewById(R.id.spinnerBreakCount);
+        spinnerSaturdayMode = findViewById(R.id.spinnerSaturdayMode);
+        etSaturdayEndTime = findViewById(R.id.etSaturdayEndTime);
+        etMonthEndEndTime = findViewById(R.id.etMonthEndEndTime);
+        cbMonthEndHalfDay = findViewById(R.id.cbMonthEndHalfDay);
+        breakContainer = findViewById(R.id.breakContainer);
+        btnSave = findViewById(R.id.btnSaveSchoolTime);
 
-        btnBack =
-                findViewById(
-                        R.id.btnSchoolTimeBack
-                );
+        // Time fields open a picker; make them non-focusable so the
+        // picker opens on the first tap (not the second).
+        EditText[] timeFields = {
+                etStartTime, etEndTime, etSaturdayEndTime, etMonthEndEndTime
+        };
 
-        etStartTime =
-                findViewById(
-                        R.id.etSchoolStartTime
-                );
-
-        etEndTime =
-                findViewById(
-                        R.id.etSchoolEndTime
-                );
-
-        etPeriodMinutes =
-                findViewById(
-                        R.id.etPeriodMinutes
-                );
-
-        spinnerBreakCount =
-                findViewById(
-                        R.id.spinnerBreakCount
-                );
-
-        spinnerSaturdayMode =
-                findViewById(
-                        R.id.spinnerSaturdayMode
-                );
-
-        etSaturdayEndTime =
-                findViewById(
-                        R.id.etSaturdayEndTime
-                );
-
-        etMonthEndEndTime =
-                findViewById(
-                        R.id.etMonthEndEndTime
-                );
-
-        cbMonthEndHalfDay =
-                findViewById(
-                        R.id.cbMonthEndHalfDay
-                );
-
-        breakContainer =
-                findViewById(
-                        R.id.breakContainer
-                );
-
-        btnSave =
-                findViewById(
-                        R.id.btnSaveSchoolTime
-                );
-
-        etStartTime.setInputType(
-                InputType.TYPE_NULL
-        );
-
-        etEndTime.setInputType(
-                InputType.TYPE_NULL
-        );
-
-        etSaturdayEndTime.setInputType(
-                InputType.TYPE_NULL
-        );
-
-        etMonthEndEndTime.setInputType(
-                InputType.TYPE_NULL
-        );
+        for (EditText field : timeFields) {
+            field.setInputType(InputType.TYPE_NULL);
+            field.setFocusable(false);
+            field.setClickable(true);
+        }
     }
 
-    // =========================================================
-    // SPINNERS
-    // =========================================================
-
     private void setupSpinners() {
-
-        ArrayAdapter<String> breakAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        BREAK_COUNTS
-                );
-
+        ArrayAdapter<String> breakAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, BREAK_COUNTS);
         breakAdapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
-        );
+                android.R.layout.simple_spinner_dropdown_item);
+        spinnerBreakCount.setAdapter(breakAdapter);
 
-        spinnerBreakCount.setAdapter(
-                breakAdapter
-        );
-
-        ArrayAdapter<String> saturdayAdapter =
-                new ArrayAdapter<>(
-                        this,
-                        android.R.layout.simple_spinner_item,
-                        SATURDAY_MODES
-                );
-
+        ArrayAdapter<String> saturdayAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, SATURDAY_MODES);
         saturdayAdapter.setDropDownViewResource(
-                android.R.layout.simple_spinner_dropdown_item
-        );
-
-        spinnerSaturdayMode.setAdapter(
-                saturdayAdapter
-        );
+                android.R.layout.simple_spinner_dropdown_item);
+        spinnerSaturdayMode.setAdapter(saturdayAdapter);
 
         spinnerBreakCount.setSelection(0);
         spinnerSaturdayMode.setSelection(0);
 
         spinnerBreakCount.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id
-                    ) {
-
-                        int count =
-                                Integer.parseInt(
-                                        BREAK_COUNTS[position]
-                                );
-
-                        createBreakRows(count);
+                    public void onItemSelected(AdapterView<?> parent, View view,
+                                               int position, long id) {
+                        createBreakRows(Integer.parseInt(BREAK_COUNTS[position]));
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent
-                    ) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                     }
-                }
-        );
+                });
 
         spinnerSaturdayMode.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
-
                     @Override
-                    public void onItemSelected(
-                            AdapterView<?> parent,
-                            View view,
-                            int position,
-                            long id
-                    ) {
-
-                        String mode =
-                                SATURDAY_MODES[position];
-
+                    public void onItemSelected(AdapterView<?> parent, View view,
+                                               int position, long id) {
+                        String mode = SATURDAY_MODES[position];
                         etSaturdayEndTime.setEnabled(
-                                "Half Day".equalsIgnoreCase(mode)
-                        );
+                                "Half Day".equalsIgnoreCase(mode));
                     }
 
                     @Override
-                    public void onNothingSelected(
-                            AdapterView<?> parent
-                    ) {
+                    public void onNothingSelected(AdapterView<?> parent) {
                     }
-                }
-        );
+                });
     }
-
-    // =========================================================
-    // CLICKS
-    // =========================================================
 
     private void setupClicks() {
-
-        btnBack.setOnClickListener(
-                v -> finish()
-        );
-
-        etStartTime.setOnClickListener(
-                v -> showTimePicker(etStartTime)
-        );
-
-        etEndTime.setOnClickListener(
-                v -> showTimePicker(etEndTime)
-        );
-
+        btnBack.setOnClickListener(v -> finish());
+        etStartTime.setOnClickListener(v -> showTimePicker(etStartTime));
+        etEndTime.setOnClickListener(v -> showTimePicker(etEndTime));
         etSaturdayEndTime.setOnClickListener(
-                v -> showTimePicker(etSaturdayEndTime)
-        );
-
+                v -> showTimePicker(etSaturdayEndTime));
         etMonthEndEndTime.setOnClickListener(
-                v -> showTimePicker(etMonthEndEndTime)
-        );
-
-        btnSave.setOnClickListener(
-                v -> saveSettings()
-        );
+                v -> showTimePicker(etMonthEndEndTime));
+        btnSave.setOnClickListener(v -> saveSettings());
     }
-
-    // =========================================================
-    // LOAD SCHOOL
-    // =========================================================
 
     private void loadTeacherSchool() {
-
         if (staffId.isEmpty()) {
-
-            Toast.makeText(
-                    this,
-                    "Teacher ID not found",
-                    Toast.LENGTH_LONG
-            ).show();
-
+            showToast("Teacher ID not found");
             return;
         }
 
-        db.collection("staff")
-                .document(staffId)
-                .get()
-                .addOnSuccessListener(
-                        doc -> {
+        db.collection("staff").document(staffId).get()
+                .addOnSuccessListener(doc -> {
+                    if (!doc.exists()) {
+                        showToast("Teacher profile not found");
+                        return;
+                    }
 
-                            if (!doc.exists()) {
+                    schoolId = safe(doc.getString("schoolId"));
+                    if (schoolId.isEmpty()) {
+                        showToast("School ID not found");
+                        return;
+                    }
 
-                                Toast.makeText(
-                                        this,
-                                        "Teacher profile not found",
-                                        Toast.LENGTH_LONG
-                                ).show();
-
-                                return;
-                            }
-
-                            schoolId =
-                                    safe(
-                                            doc.getString(
-                                                    "schoolId"
-                                            )
-                                    );
-
-                            if (schoolId.isEmpty()) {
-
-                                Toast.makeText(
-                                        this,
-                                        "School ID not found",
-                                        Toast.LENGTH_LONG
-                                ).show();
-
-                                return;
-                            }
-
-                            loadExistingSettings();
-                        }
-                )
-                .addOnFailureListener(
-                        e -> Toast.makeText(
-                                this,
-                                "Error: " +
-                                        e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show()
-                );
+                    loadExistingSettings();
+                })
+                .addOnFailureListener(e ->
+                        showToast("Error loading teacher: " + e.getMessage()));
     }
-
-    // =========================================================
-    // LOAD EXISTING
-    // =========================================================
 
     private void loadExistingSettings() {
-
-        db.collection("schoolTimeSettings")
-                .document(schoolId)
-                .get()
-                .addOnSuccessListener(
-                        doc -> {
-
-                            if (!doc.exists()) {
-                                return;
-                            }
-
-                            String start =
-                                    safe(
-                                            doc.getString(
-                                                    "startTime"
-                                            )
-                                    );
-
-                            String end =
-                                    safe(
-                                            doc.getString(
-                                                    "endTime"
-                                            )
-                                    );
-
-                            /*
-                             * Legacy support
-                             */
-                            if (start.isEmpty()) {
-                                start =
-                                        safe(
-                                                doc.getString(
-                                                        "schoolStart"
-                                                )
-                                        );
-                            }
-
-                            if (end.isEmpty()) {
-                                end =
-                                        safe(
-                                                doc.getString(
-                                                        "schoolEnd"
-                                                )
-                                        );
-                            }
-
-                            if (!start.isEmpty()) {
-                                etStartTime.setText(
-                                        displayTime(start)
-                                );
-                            }
-
-                            if (!end.isEmpty()) {
-                                etEndTime.setText(
-                                        displayTime(end)
-                                );
-                            }
-
-                            Object periodObject =
-                                    doc.get(
-                                            "periodMinutes"
-                                    );
-
-                            int period =
-                                    getInt(
-                                            periodObject,
-                                            45
-                                    );
-
-                            etPeriodMinutes.setText(
-                                    String.valueOf(period)
-                            );
-
-                            loadBreaks(doc);
-
-                            String saturday =
-                                    safe(
-                                            doc.getString(
-                                                    "saturdayMode"
-                                            )
-                                    );
-
-                            if (!saturday.isEmpty()) {
-
-                                setSpinnerValue(
-                                        spinnerSaturdayMode,
-                                        saturday
-                                );
-                            }
-
-                            String satEnd =
-                                    safe(
-                                            doc.getString(
-                                                    "saturdayEndTime"
-                                            )
-                                    );
-
-                            if (!satEnd.isEmpty()) {
-
-                                etSaturdayEndTime.setText(
-                                        displayTime(satEnd)
-                                );
-                            }
-
-                            Boolean monthHalf =
-                                    doc.getBoolean(
-                                            "monthEndHalfDay"
-                                    );
-
-                            cbMonthEndHalfDay.setChecked(
-                                    Boolean.TRUE.equals(
-                                            monthHalf
-                                    )
-                            );
-
-                            String monthEnd =
-                                    safe(
-                                            doc.getString(
-                                                    "monthEndEndTime"
-                                            )
-                                    );
-
-                            if (!monthEnd.isEmpty()) {
-
-                                etMonthEndEndTime.setText(
-                                        displayTime(monthEnd)
-                                );
-                            }
-                        }
-                );
-    }
-
-    private void loadBreaks(
-            DocumentSnapshot doc
-    ) {
-
-        Object object =
-                doc.get("breaks");
-
-        if (!(object instanceof List)) {
-            createBreakRows(0);
-            return;
-        }
-
-        List<?> list =
-                (List<?>) object;
-
-        if (list.isEmpty()) {
-            createBreakRows(0);
-            return;
-        }
-
-        int count =
-                Math.min(
-                        list.size(),
-                        3
-                );
-
-        spinnerBreakCount.setSelection(
-                count
-        );
-
-        breakContainer.post(
-                () -> {
-
-                    for (int i = 0;
-                         i < count &&
-                                 i < breakRows.size();
-                         i++) {
-
-                        Object item =
-                                list.get(i);
-
-                        if (!(item instanceof Map)) {
-                            continue;
-                        }
-
-                        Map<?, ?> map =
-                                (Map<?, ?>) item;
-
-                        int after =
-                                getInt(
-                                        map.get(
-                                                "afterPeriod"
-                                        ),
-                                        i + 1
-                                );
-
-                        int minutes =
-                                getInt(
-                                        map.get(
-                                                "minutes"
-                                        ),
-                                        15
-                                );
-
-                        breakRows.get(i)
-                                .afterPeriod
-                                .setText(
-                                        String.valueOf(
-                                                after
-                                        )
-                                );
-
-                        breakRows.get(i)
-                                .minutes
-                                .setText(
-                                        String.valueOf(
-                                                minutes
-                                        )
-                                );
+        db.collection("schoolTimeSettings").document(schoolId).get()
+                .addOnSuccessListener(doc -> {
+                    if (!doc.exists()) {
+                        return;
                     }
-                }
-        );
+
+                    String start = safe(doc.getString("startTime"));
+                    String end = safe(doc.getString("endTime"));
+
+                    if (start.isEmpty()) {
+                        start = safe(doc.getString("schoolStart"));
+                    }
+                    if (end.isEmpty()) {
+                        end = safe(doc.getString("schoolEnd"));
+                    }
+
+                    if (!start.isEmpty()) {
+                        etStartTime.setText(displayTime(start));
+                    }
+                    if (!end.isEmpty()) {
+                        etEndTime.setText(displayTime(end));
+                    }
+
+                    etPeriodMinutes.setText(String.valueOf(
+                            getInt(doc.get("periodMinutes"), 45)));
+
+                    String saturday = safe(doc.getString("saturdayMode"));
+                    if (!saturday.isEmpty()) {
+                        setSpinnerValue(spinnerSaturdayMode, saturday);
+                    }
+
+                    String satEnd = safe(doc.getString("saturdayEndTime"));
+                    if (!satEnd.isEmpty()) {
+                        etSaturdayEndTime.setText(displayTime(satEnd));
+                    }
+
+                    Boolean monthHalf = doc.getBoolean("monthEndHalfDay");
+                    cbMonthEndHalfDay.setChecked(Boolean.TRUE.equals(monthHalf));
+
+                    String monthEnd = safe(doc.getString("monthEndEndTime"));
+                    if (!monthEnd.isEmpty()) {
+                        etMonthEndEndTime.setText(displayTime(monthEnd));
+                    }
+
+                    loadBreaks(doc);
+                })
+                .addOnFailureListener(e ->
+                        showToast("Settings load failed: " + e.getMessage()));
     }
 
-    // =========================================================
-    // BREAK ROWS
-    // =========================================================
+    // Stores the saved breaks, then builds the rows directly.
+    // (No post() race with the spinner listener.)
+    private void loadBreaks(DocumentSnapshot doc) {
+        savedBreaks.clear();
 
-    private void createBreakRows(
-            int count
-    ) {
+        Object object = doc.get("breaks");
+
+        if (object instanceof List) {
+            for (Object item : (List<?>) object) {
+                if (savedBreaks.size() >= 3) {
+                    break;
+                }
+                if (!(item instanceof Map)) {
+                    continue;
+                }
+
+                Map<?, ?> map = (Map<?, ?>) item;
+
+                savedBreaks.add(new int[]{
+                        getInt(map.get("afterPeriod"), savedBreaks.size() + 1),
+                        getInt(map.get("minutes"), 15)
+                });
+            }
+        }
+
+        spinnerBreakCount.setSelection(savedBreaks.size());
+        createBreakRows(savedBreaks.size());
+    }
+
+    // Rebuilds rows but keeps values the user already typed.
+    private void createBreakRows(int count) {
+        List<String[]> old = new ArrayList<>();
+
+        for (BreakRow r : breakRows) {
+            old.add(new String[]{
+                    r.afterPeriod.getText().toString(),
+                    r.minutes.getText().toString()
+            });
+        }
 
         breakContainer.removeAllViews();
         breakRows.clear();
 
-        for (int i = 0;
-             i < count;
-             i++) {
+        for (int i = 0; i < count; i++) {
+            BreakRow row = new BreakRow();
 
-            BreakRow row =
-                    new BreakRow();
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.HORIZONTAL);
+            box.setPadding(dp(8), dp(6), dp(8), dp(6));
 
-            LinearLayout box =
-                    new LinearLayout(this);
-
-            box.setOrientation(
-                    LinearLayout.HORIZONTAL
-            );
-
-            box.setPadding(
-                    dp(8),
-                    dp(6),
-                    dp(8),
-                    dp(6)
-            );
-
-            TextView title =
-                    new TextView(this);
-
-            title.setText(
-                    "Break " + (i + 1)
-            );
-
+            TextView title = new TextView(this);
+            title.setText("Break " + (i + 1));
             title.setTextSize(14);
-            title.setTypeface(null, 1);
+            title.setTypeface(null, Typeface.BOLD);
 
-            EditText after =
-                    new EditText(this);
+            EditText after = new EditText(this);
+            after.setHint("After Period");
+            after.setInputType(InputType.TYPE_CLASS_NUMBER);
 
-            after.setHint(
-                    "After Period"
-            );
+            EditText minutes = new EditText(this);
+            minutes.setHint("Minutes");
+            minutes.setInputType(InputType.TYPE_CLASS_NUMBER);
 
-            after.setInputType(
-                    InputType.TYPE_CLASS_NUMBER
-            );
+            if (i < old.size()) {
+                after.setText(old.get(i)[0]);
+                minutes.setText(old.get(i)[1]);
+            } else if (i < savedBreaks.size()) {
+                after.setText(String.valueOf(savedBreaks.get(i)[0]));
+                minutes.setText(String.valueOf(savedBreaks.get(i)[1]));
+            }
 
-            EditText minutes =
-                    new EditText(this);
+            LinearLayout.LayoutParams p1 = new LinearLayout.LayoutParams(
+                    0, dp(52), 1.0f);
+            p1.setMargins(0, 0, dp(6), 0);
 
-            minutes.setHint(
-                    "Minutes"
-            );
+            LinearLayout.LayoutParams p2 = new LinearLayout.LayoutParams(
+                    0, dp(52), 1.4f);
+            p2.setMargins(0, 0, dp(6), 0);
 
-            minutes.setInputType(
-                    InputType.TYPE_CLASS_NUMBER
-            );
+            LinearLayout.LayoutParams p3 = new LinearLayout.LayoutParams(
+                    0, dp(52), 1.0f);
 
-            LinearLayout.LayoutParams p1 =
-                    new LinearLayout.LayoutParams(
-                            0,
-                            dp(52),
-                            1.0f
-                    );
+            box.addView(title, p1);
+            box.addView(after, p2);
+            box.addView(minutes, p3);
 
-            p1.setMargins(
-                    0,
-                    0,
-                    dp(6),
-                    0
-            );
-
-            LinearLayout.LayoutParams p2 =
-                    new LinearLayout.LayoutParams(
-                            0,
-                            dp(52),
-                            1.4f
-                    );
-
-            p2.setMargins(
-                    0,
-                    0,
-                    dp(6),
-                    0
-            );
-
-            LinearLayout.LayoutParams p3 =
-                    new LinearLayout.LayoutParams(
-                            0,
-                            dp(52),
-                            1.0f
-                    );
-
-            box.addView(
-                    title,
-                    p1
-            );
-
-            box.addView(
-                    after,
-                    p2
-            );
-
-            box.addView(
-                    minutes,
-                    p3
-            );
-
-            breakContainer.addView(
-                    box
-            );
+            breakContainer.addView(box);
 
             row.afterPeriod = after;
             row.minutes = minutes;
-
             breakRows.add(row);
         }
     }
 
-    // =========================================================
-    // SAVE
-    // =========================================================
+    // Shows the error on the field, shows a Toast (always visible),
+    // and scrolls the field into view so the user can see what is wrong.
+    private void fail(View field, String message) {
+        if (field instanceof EditText) {
+            ((EditText) field).setError(message);
+        }
+        showToast(message);
+        field.requestRectangleOnScreen(
+                new Rect(0, 0, field.getWidth(), field.getHeight()), true);
+    }
 
     private void saveSettings() {
-
         if (schoolId.isEmpty()) {
-
-            Toast.makeText(
-                    this,
-                    "School ID not found",
-                    Toast.LENGTH_SHORT
-            ).show();
-
+            showToast("School ID not found. Please reopen this screen.");
             return;
         }
 
-        String start =
-                parseTime(
-                        etStartTime.getText()
-                                .toString()
-                                .trim()
-                );
-
-        String end =
-                parseTime(
-                        etEndTime.getText()
-                                .toString()
-                                .trim()
-                );
+        String start = parseTime(etStartTime.getText().toString());
+        String end = parseTime(etEndTime.getText().toString());
 
         if (start.isEmpty()) {
-
-            etStartTime.setError(
-                    "Select start time"
-            );
-
+            fail(etStartTime, "Select valid start time");
             return;
         }
 
         if (end.isEmpty()) {
-
-            etEndTime.setError(
-                    "Select end time"
-            );
-
+            fail(etEndTime, "Select valid end time");
             return;
         }
 
-        int periodMinutes =
-                getInt(
-                        etPeriodMinutes
-                                .getText()
-                                .toString()
-                                .trim(),
-                        0
-                );
+        int periodMinutes = getInt(
+                etPeriodMinutes.getText().toString().trim(), 0);
 
         if (periodMinutes <= 0) {
-
-            etPeriodMinutes.setError(
-                    "Enter valid minutes"
-            );
-
+            fail(etPeriodMinutes, "Enter valid period minutes");
             return;
         }
 
-        if (!isEndAfterStart(
-                start,
-                end
-        )) {
-
-            Toast.makeText(
-                    this,
-                    "School end time must be after start time",
-                    Toast.LENGTH_LONG
-            ).show();
-
+        if (!isEndAfterStart(start, end)) {
+            fail(etEndTime, "School end time must be after start time");
             return;
         }
 
-        List<Map<String, Object>> breaks =
-                new ArrayList<>();
+        List<Map<String, Object>> breaks = new ArrayList<>();
+        Set<Integer> usedPeriods = new HashSet<>();
 
-        for (int i = 0;
-             i < breakRows.size();
-             i++) {
+        for (int i = 0; i < breakRows.size(); i++) {
+            EditText afterField = breakRows.get(i).afterPeriod;
+            EditText minutesField = breakRows.get(i).minutes;
 
-            String afterText =
-                    breakRows.get(i)
-                            .afterPeriod
-                            .getText()
-                            .toString()
-                            .trim();
-
-            String minutesText =
-                    breakRows.get(i)
-                            .minutes
-                            .getText()
-                            .toString()
-                            .trim();
+            String afterText = afterField.getText().toString().trim();
+            String minutesText = minutesField.getText().toString().trim();
 
             if (afterText.isEmpty()) {
-
-                breakRows.get(i)
-                        .afterPeriod
-                        .setError(
-                                "Required"
-                        );
-
+                fail(afterField, "Break " + (i + 1) + ": enter after period");
                 return;
             }
-
             if (minutesText.isEmpty()) {
-
-                breakRows.get(i)
-                        .minutes
-                        .setError(
-                                "Required"
-                        );
-
+                fail(minutesField, "Break " + (i + 1) + ": enter minutes");
                 return;
             }
 
-            int after =
-                    getInt(
-                            afterText,
-                            0
-                    );
+            int after = getInt(afterText, 0);
+            int minutes = getInt(minutesText, 0);
 
-            int minutes =
-                    getInt(
-                            minutesText,
-                            0
-                    );
-
-            if (after <= 0 ||
-                    after > 20) {
-
-                breakRows.get(i)
-                        .afterPeriod
-                        .setError(
-                                "Enter 1-20"
-                        );
-
+            if (after <= 0 || after > 20) {
+                fail(afterField, "Break " + (i + 1) + ": period must be 1-20");
                 return;
             }
-
             if (minutes <= 0) {
-
-                breakRows.get(i)
-                        .minutes
-                        .setError(
-                                "Invalid"
-                        );
-
+                fail(minutesField, "Break " + (i + 1) + ": enter valid minutes");
+                return;
+            }
+            if (!usedPeriods.add(after)) {
+                fail(afterField, "Break " + (i + 1) + ": duplicate period");
                 return;
             }
 
-            Map<String, Object> map =
-                    new HashMap<>();
-
-            map.put(
-                    "afterPeriod",
-                    after
-            );
-
-            map.put(
-                    "minutes",
-                    minutes
-            );
-
+            Map<String, Object> map = new HashMap<>();
+            map.put("afterPeriod", after);
+            map.put("minutes", minutes);
             breaks.add(map);
         }
 
-        String saturdayMode =
-                String.valueOf(
-                        spinnerSaturdayMode
-                                .getSelectedItem()
-                );
+        String saturdayMode = String.valueOf(
+                spinnerSaturdayMode.getSelectedItem());
+        boolean saturdayHalf = "Half Day".equalsIgnoreCase(saturdayMode);
+        boolean monthHalf = cbMonthEndHalfDay.isChecked();
 
-        String saturdayEnd = "";
+        String saturdayEnd = parseTime(
+                etSaturdayEndTime.getText().toString());
+        String monthEnd = parseTime(
+                etMonthEndEndTime.getText().toString());
 
-        if ("Half Day".equalsIgnoreCase(
-                saturdayMode
-        )) {
+        // Saturday half day and month-end half day share ONE half-day time.
+        // Fill whichever field is empty from the other one.
+        if (saturdayHalf && saturdayEnd.isEmpty() && !monthEnd.isEmpty()) {
+            saturdayEnd = monthEnd;
+            etSaturdayEndTime.setText(displayTime(saturdayEnd));
+        }
 
-            saturdayEnd =
-                    parseTime(
-                            etSaturdayEndTime
-                                    .getText()
-                                    .toString()
-                                    .trim()
-                    );
+        if (monthHalf && monthEnd.isEmpty() && !saturdayEnd.isEmpty()) {
+            monthEnd = saturdayEnd;
+            etMonthEndEndTime.setText(displayTime(monthEnd));
+        }
 
+        if (saturdayHalf) {
             if (saturdayEnd.isEmpty()) {
-
-                etSaturdayEndTime.setError(
-                        "Select end time"
-                );
-
+                fail(etSaturdayEndTime, "Select half day end time");
                 return;
             }
+            if (!isEndAfterStart(start, saturdayEnd)) {
+                fail(etSaturdayEndTime,
+                        "Half day end must be after school start");
+                return;
+            }
+        } else {
+            saturdayEnd = "";
         }
 
-        String monthEnd = "";
-
-        if (cbMonthEndHalfDay.isChecked()) {
-
-            monthEnd =
-                    parseTime(
-                            etMonthEndEndTime
-                                    .getText()
-                                    .toString()
-                                    .trim()
-                    );
-
+        if (monthHalf) {
             if (monthEnd.isEmpty()) {
-
-                etMonthEndEndTime.setError(
-                        "Select end time"
-                );
-
+                fail(etMonthEndEndTime, "Select half day end time");
                 return;
             }
+            if (!isEndAfterStart(start, monthEnd)) {
+                fail(etMonthEndEndTime,
+                        "Half day end must be after school start");
+                return;
+            }
+        } else {
+            monthEnd = "";
         }
 
-        Map<String, Object> data =
-                new HashMap<>();
-
-        data.put(
-                "schoolId",
-                schoolId
-        );
-
-        data.put(
-                "startTime",
-                start
-        );
-
-        data.put(
-                "endTime",
-                end
-        );
-
-        data.put(
-                "periodMinutes",
-                periodMinutes
-        );
-
-        data.put(
-                "breaks",
-                breaks
-        );
-
-        data.put(
-                "saturdayMode",
-                saturdayMode
-        );
-
-        data.put(
-                "saturdayEndTime",
-                saturdayEnd
-        );
-
-        data.put(
-                "monthEndHalfDay",
-                cbMonthEndHalfDay.isChecked()
-        );
-
-        data.put(
-                "monthEndEndTime",
-                monthEnd
-        );
-
-        data.put(
-                "updatedBy",
-                staffId
-        );
-
-        data.put(
-                "updatedAt",
-                FieldValue.serverTimestamp()
-        );
+        Map<String, Object> data = new HashMap<>();
+        data.put("schoolId", schoolId);
+        data.put("startTime", start);
+        data.put("endTime", end);
+        data.put("periodMinutes", periodMinutes);
+        data.put("breaks", breaks);
+        data.put("saturdayMode", saturdayMode);
+        data.put("saturdayEndTime", saturdayEnd);
+        data.put("monthEndHalfDay", cbMonthEndHalfDay.isChecked());
+        data.put("monthEndEndTime", monthEnd);
+        data.put("updatedBy", staffId);
+        data.put("updatedAt", FieldValue.serverTimestamp());
 
         btnSave.setEnabled(false);
+        btnSave.setText("Saving...");
+
+        // If Firestore never answers (no internet), do not stay stuck.
+        final boolean[] finished = {false};
+
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (!finished[0]) {
+                btnSave.setEnabled(true);
+                btnSave.setText("Save");
+                showToast("No response from server. Check internet and try again.");
+            }
+        }, 15000);
 
         db.collection("schoolTimeSettings")
                 .document(schoolId)
                 .set(data)
-                .addOnSuccessListener(
-                        unused -> {
-
-                            btnSave.setEnabled(
-                                    true
-                            );
-
-                            Toast.makeText(
-                                    this,
-                                    "School Time Saved Successfully",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-
-                            finish();
-                        }
-                )
-                .addOnFailureListener(
-                        e -> {
-
-                            btnSave.setEnabled(
-                                    true
-                            );
-
-                            Toast.makeText(
-                                    this,
-                                    "Save failed: "
-                                            + e.getMessage(),
-                                    Toast.LENGTH_LONG
-                            ).show();
-                        }
-                );
+                .addOnSuccessListener(unused -> {
+                    finished[0] = true;
+                    btnSave.setEnabled(true);
+                    btnSave.setText("Save");
+                    showToast("School Time Saved Successfully");
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+                    finished[0] = true;
+                    btnSave.setEnabled(true);
+                    btnSave.setText("Save");
+                    showToast("Save failed: " + e.getMessage());
+                });
     }
 
-    // =========================================================
-    // TIME PICKER
-    // =========================================================
+    private void showTimePicker(EditText target) {
+        Calendar calendar = Calendar.getInstance();
 
-    private void showTimePicker(
-            EditText target
-    ) {
+        String current = parseTime(target.getText().toString());
+        if (!current.isEmpty()) {
+            String[] parts = current.split(":");
+            calendar.set(Calendar.HOUR_OF_DAY, Integer.parseInt(parts[0]));
+            calendar.set(Calendar.MINUTE, Integer.parseInt(parts[1]));
+        }
 
-        Calendar calendar =
-                Calendar.getInstance();
-
-        TimePickerDialog dialog =
-                new TimePickerDialog(
-                        this,
-                        (view, hour, minute) -> {
-
-                            String value =
-                                    String.format(
-                                            Locale.getDefault(),
-                                            "%02d:%02d",
-                                            hour,
-                                            minute
-                                    );
-
-                            target.setText(
-                                    displayTime(value)
-                            );
-                        },
-                        calendar.get(
-                                Calendar.HOUR_OF_DAY
-                        ),
-                        calendar.get(
-                                Calendar.MINUTE
-                        ),
-                        false
-                );
-
+        TimePickerDialog dialog = new TimePickerDialog(
+                this,
+                (view, hour, minute) -> {
+                    String value = String.format(
+                            Locale.US, "%02d:%02d", hour, minute);
+                    target.setText(displayTime(value));
+                },
+                calendar.get(Calendar.HOUR_OF_DAY),
+                calendar.get(Calendar.MINUTE),
+                false
+        );
         dialog.show();
     }
 
-    // =========================================================
-    // HELPERS
-    // =========================================================
-
-    private String parseTime(
-            String value
-    ) {
-
-        if (value == null ||
-                value.trim().isEmpty()) {
+    // Accepts both 24-hour values (14:30) and 12-hour values (02:30 PM).
+    // ParsePosition ensures the entire input is consumed, so AM/PM is not ignored.
+    private String parseTime(String value) {
+        if (value == null || value.trim().isEmpty()) {
             return "";
         }
 
-        String[] formats = {
-                "HH:mm",
-                "H:mm",
-                "hh:mm a",
-                "h:mm a"
-        };
+        String inputValue = value.trim().toUpperCase(Locale.US);
+        String[] formats = {"hh:mm a", "h:mm a", "HH:mm", "H:mm"};
 
         for (String format : formats) {
-
             try {
-
                 SimpleDateFormat input =
-                        new SimpleDateFormat(
-                                format,
-                                Locale.getDefault()
-                        );
-
+                        new SimpleDateFormat(format, Locale.US);
                 input.setLenient(false);
 
-                Date date =
-                        input.parse(
-                                value.trim()
-                        );
+                ParsePosition position = new ParsePosition(0);
+                Date date = input.parse(inputValue, position);
 
-                if (date != null) {
-
-                    return new SimpleDateFormat(
-                            "HH:mm",
-                            Locale.getDefault()
-                    ).format(date);
+                if (date != null &&
+                        position.getIndex() == inputValue.length()) {
+                    return new SimpleDateFormat("HH:mm", Locale.US)
+                            .format(date);
                 }
-
             } catch (Exception ignored) {
             }
         }
-
         return "";
     }
 
-    private String displayTime(
-            String value
-    ) {
-
-        String parsed =
-                parseTime(value);
-
+    private String displayTime(String value) {
+        String parsed = parseTime(value);
         if (parsed.isEmpty()) {
             return value;
         }
 
         try {
+            SimpleDateFormat input =
+                    new SimpleDateFormat("HH:mm", Locale.US);
+            Date date = input.parse(parsed);
 
-            Date date =
-                    new SimpleDateFormat(
-                            "HH:mm",
-                            Locale.getDefault()
-                    ).parse(parsed);
-
-            return new SimpleDateFormat(
-                    "hh:mm a",
-                    Locale.getDefault()
-            ).format(date);
-
+            return new SimpleDateFormat("hh:mm a", Locale.US)
+                    .format(date);
         } catch (Exception e) {
-
             return value;
         }
     }
 
-    private boolean isEndAfterStart(
-            String start,
-            String end
-    ) {
-
+    private boolean isEndAfterStart(String start, String end) {
         try {
+            String[] startParts = start.split(":");
+            String[] endParts = end.split(":");
 
-            SimpleDateFormat sdf =
-                    new SimpleDateFormat(
-                            "HH:mm",
-                            Locale.getDefault()
-                    );
+            int startMinutes = Integer.parseInt(startParts[0]) * 60
+                    + Integer.parseInt(startParts[1]);
+            int endMinutes = Integer.parseInt(endParts[0]) * 60
+                    + Integer.parseInt(endParts[1]);
 
-            Date s = sdf.parse(start);
-            Date e = sdf.parse(end);
-
-            return e != null &&
-                    s != null &&
-                    e.after(s);
-
+            return endMinutes > startMinutes;
         } catch (Exception e) {
-
             return false;
         }
     }
 
-    private void setSpinnerValue(
-            Spinner spinner,
-            String value
-    ) {
-
-        ArrayAdapter adapter =
-                (ArrayAdapter)
-                        spinner.getAdapter();
+    private void setSpinnerValue(Spinner spinner, String value) {
+        ArrayAdapter<?> adapter =
+                (ArrayAdapter<?>) spinner.getAdapter();
 
         if (adapter == null) {
             return;
         }
 
-        for (int i = 0;
-             i < adapter.getCount();
-             i++) {
-
-            if (String.valueOf(
-                    adapter.getItem(i)
-            ).equalsIgnoreCase(value)) {
-
+        for (int i = 0; i < adapter.getCount(); i++) {
+            if (String.valueOf(adapter.getItem(i))
+                    .equalsIgnoreCase(value)) {
                 spinner.setSelection(i);
                 return;
             }
         }
     }
 
-    private int getInt(
-            Object value,
-            int fallback
-    ) {
-
+    private int getInt(Object value, int fallback) {
         if (value == null) {
             return fallback;
         }
 
         try {
-
             if (value instanceof Number) {
-
-                return ((Number) value)
-                        .intValue();
+                return ((Number) value).intValue();
             }
-
-            return Integer.parseInt(
-                    String.valueOf(value)
-                            .trim()
-            );
-
+            return Integer.parseInt(String.valueOf(value).trim());
         } catch (Exception e) {
-
             return fallback;
         }
     }
 
-    private String safe(
-            String value
-    ) {
-
-        return value == null
-                ? ""
-                : value.trim();
+    private String safe(String value) {
+        return value == null ? "" : value.trim();
     }
 
     private int dp(int value) {
-
-        return (int) (
-                value *
-                        getResources()
-                                .getDisplayMetrics()
-                                .density
-        );
+        return (int) (value * getResources()
+                .getDisplayMetrics().density);
     }
 
-    // =========================================================
-    // MODEL
-    // =========================================================
+    private void showToast(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
 
     private static class BreakRow {
-
         EditText afterPeriod;
         EditText minutes;
     }
